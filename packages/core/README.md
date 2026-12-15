@@ -67,15 +67,16 @@ function App() {
 
 ## 📖 Documentation
 
-For complete documentation, examples, and guides, visit our documentation site:
+Read the guides in [English](https://i18n-at-docs.jabelic.workers.dev/) or [日本語](https://i18n-at-docs.jabelic.workers.dev/ja-jp/).
 
-**[📚 View Full Documentation →](../../docs/)**
+- [🚀 Quick Start Guide](https://i18n-at-docs.jabelic.workers.dev/essentials/getting-started) - Get started in minutes
+- [📚 API Reference](https://i18n-at-docs.jabelic.workers.dev/api-reference) - Complete API documentation
+- [🎯 Why i18n-at?](https://i18n-at-docs.jabelic.workers.dev/introduction/what-is-i18n-at) - Understanding the benefits
+- [🏗️ Why Co-location Scales](https://i18n-at-docs.jabelic.workers.dev/introduction/why-co-location-scales) - Tradeoffs and why this model works in larger codebases
+- [🔧 Advanced Usage](https://i18n-at-docs.jabelic.workers.dev/advanced-usage) - Advanced patterns and techniques
 
-- [🚀 Quick Start Guide](../../docs/quick-start.md) - Get started in minutes
-- [📚 API Reference](../../docs/api-reference.md) - Complete API documentation
-- [🎯 Why i18n-at?](../../docs/why-this-library.md) - Understanding the benefits
-- [🏗️ Why Co-location Scales](../../docs/introduction/why-co-location-scales.md) - Tradeoffs and why this model works in larger codebases
-- [🔧 Advanced Usage](../../docs/advanced-usage.md) - Advanced patterns and techniques
+To edit the site, run `pnpm install --frozen-lockfile` and `pnpm docs:dev` from the repository root.
+See the [documentation deployment guide](https://github.com/jabelic-works/i18n-at/blob/main/CONTRIBUTING.md) for previews, Cloudflare setup and rollback.
 
 ## 🎯 Why This Library?
 
@@ -91,7 +92,7 @@ Unlike traditional i18n solutions that force you to manage translations in separ
 
 ## 🤝 Contributing
 
-We welcome contributions! Please see our [Contributing Guide](CONTRIBUTING.md).
+We welcome contributions! Please see our [Contributing Guide](https://github.com/jabelic-works/i18n-at/blob/main/CONTRIBUTING.md).
 
 ## 📄 License
 

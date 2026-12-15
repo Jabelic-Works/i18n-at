@@ -7,10 +7,13 @@
     "build": "pnpm -r build",
     "dev": "pnpm -r dev",
     "clean": "pnpm -r clean",
-    "docs:build": "cd docs && npx vitepress build",
-    "docs:dev": "cd docs && pnpm run docs:dev",
-    "docs:deploy": "npm run docs:build && npx wrangler pages deploy docs/.vitepress/dist --project-name=i18n-at-docs",
-    "docs:preview": "npm run docs:build && npx wrangler pages deploy docs/.vitepress/dist --project-name=i18n-at-docs --env=preview",
+    "docs:build": "pnpm --dir docs docs:build",
+    "docs:dev": "pnpm --dir docs docs:dev",
+    "docs:browser": "pnpm --dir docs exec playwright-core install --only-shell --no-remove chromium",
+    "docs:check": "node docs/.vitepress/check.mjs && cf deploy ./docs/.vitepress/dist --dry-run && diff -qr docs/.vitepress/dist .cloudflare/output/v1/workers/default/assets",
+    "docs:deploy": "sh docs/.vitepress/deploy.sh",
+    "docs:preview": "pnpm --dir docs docs:preview",
+    "docs:smoke": "node docs/.vitepress/check.mjs --remote",
     "test": "pnpm -r test",
     "version:patch": "node scripts/bump-version.js patch",
     "version:minor": "node scripts/bump-version.js minor",
@@ -19,9 +22,8 @@
     "release:prepare": "pnpm build && pnpm version:dry-run"
   },
   "devDependencies": {
-    "typescript": "^7.0.2",
-    "vitepress": "^1.6.4",
-    "wrangler": "^4.93.1"
+    "cf": "1.1.0",
+    "typescript": "^7.0.2"
   },
   "packageManager": "pnpm@10.12.4",
   "repository": {
@@ -43,6 +45,6 @@
     "code-jumping",
     "nextjs"
   ],
-  "homepage": "https://github.com/jabelic-works/i18n-at/tree/main/packages/core#readme",
+  "homepage": "https://i18n-at-docs.jabelic.workers.dev/",
   "license": "MIT"
 }

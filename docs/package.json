@@ -1,19 +1,14 @@
 {
   "name": "docs",
-  "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "private": true,
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
     "docs:dev": "vitepress dev",
     "docs:build": "vitepress build",
     "docs:preview": "vitepress preview"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "packageManager": "pnpm@10.12.4",
-  "dependencies": {
-    "vitepress": "^2.0.0-alpha.17"
+  "devDependencies": {
+    "playwright-core": "1.66.0",
+    "vitepress": "2.0.0-alpha.21",
+    "vue": "^3.5.21"
   }
 }

@@ -3,10 +3,17 @@ name: Main CI
 on:
   push:
   pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   check-changes:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
     outputs:
       core-changed: ${{ steps.changes.outputs.core }}
       docs-changed: ${{ steps.changes.outputs.docs }}
@@ -18,6 +25,7 @@ jobs:
           persist-credentials: false
 
       - name: Check for changes
+        if: github.event_name != 'workflow_dispatch'
         uses: dorny/paths-filter@v4
         id: changes
         with:
@@ -31,11 +39,15 @@ jobs:
               - 'pnpm-workspace.yaml'
             docs:
               - 'docs/**'
+              - 'cloudflare/**'
+              - 'cloudflare.config.ts'
               - '.github/workflows/docs-ci.yml'
-              - '.github/workflows/link-check-config.json'
               - '.github/workflows/main-ci.yml'
+              - 'mise.toml'
+              - '.npmrc'
               - 'package.json'
               - 'pnpm-lock.yaml'
+              - 'pnpm-workspace.yaml'
             examples:
               - 'packages/core/**'
               - 'packages/examples/**'
@@ -47,24 +59,98 @@ jobs:
 
   core-ci:
     needs: check-changes
-    if: needs.check-changes.outputs.core-changed == 'true'
+    if: github.event_name == 'workflow_dispatch' || needs.check-changes.outputs.core-changed == 'true'
     uses: ./.github/workflows/core-ci.yml
 
   docs-ci:
     needs: check-changes
-    if: needs.check-changes.outputs.docs-changed == 'true'
+    if: github.event_name == 'workflow_dispatch' || needs.check-changes.outputs.docs-changed == 'true'
     uses: ./.github/workflows/docs-ci.yml
 
   examples-ci:
     needs: check-changes
-    if: needs.check-changes.outputs.examples-changed == 'true'
+    if: github.event_name == 'workflow_dispatch' || needs.check-changes.outputs.examples-changed == 'true'
     uses: ./.github/workflows/examples-ci.yml
 
   integration-test:
     runs-on: ubuntu-latest
     needs: [check-changes, core-ci, docs-ci, examples-ci]
-    if: always() && (needs.core-ci.result == 'success' || needs.core-ci.result == 'skipped') && (needs.docs-ci.result == 'success' || needs.docs-ci.result == 'skipped') && (needs.examples-ci.result == 'success' || needs.examples-ci.result == 'skipped')
+    if: >-
+      !cancelled() && needs.check-changes.result == 'success' &&
+      !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled')
 
     steps:
       - name: Verify required CI jobs completed
         run: echo "All required CI jobs completed successfully."
+
+  deploy-docs:
+    needs: [docs-ci, integration-test]
+    if: >-
+      !cancelled() && needs.integration-test.result == 'success' &&
+      needs.docs-ci.result == 'success' &&
+      github.repository == 'Jabelic-Works/i18n-at' && github.ref == 'refs/heads/main' &&
+      (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: docs-production
+      cancel-in-progress: false
+    environment:
+      name: docs-production
+      url: https://i18n-at-docs.jabelic.workers.dev/
+    env:
+      CF_SEND_TELEMETRY: "false"
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 10.12.4
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: mise.toml
+          package-manager-cache: false
+      - run: pnpm install --frozen-lockfile --ignore-scripts --filter . --filter docs
+      - run: pnpm docs:browser
+      - uses: actions/download-artifact@v8
+        with:
+          artifact-ids: ${{ needs.docs-ci.outputs.artifact-id }}
+          path: .cloudflare/output/v1/
+          digest-mismatch: error
+
+      - name: Check for newer docs on main inside the deployment lock
+        id: revision
+        run: |
+          git fetch --no-tags --depth=1 origin refs/heads/main
+          # An unrelated push must not suppress an outstanding docs release.
+          changed=$(git diff --name-only HEAD FETCH_HEAD -- docs cloudflare cloudflare.config.ts \
+            .github/workflows/{docs-ci,main-ci}.yml mise.toml .npmrc package.json pnpm-{lock,workspace}.yaml)
+          if [[ -n "$changed" ]]; then
+            echo "Newer documentation changes on main. Skipped $GITHUB_SHA." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "current=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Deploy validated assets
+        if: steps.revision.outputs.current == 'true'
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          : "${CLOUDFLARE_ACCOUNT_ID:?Missing docs-production account ID}"
+          : "${CLOUDFLARE_API_TOKEN:?Missing docs-production API token}"
+          pnpm exec cf deploy --prebuilt --message "$GITHUB_SHA"
+          echo "Deployed $GITHUB_SHA to [i18n-at docs](https://i18n-at-docs.jabelic.workers.dev/)" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Verify production against the checked build
+        if: steps.revision.outputs.current == 'true'
+        run: |
+          for delay in 0 5 15; do
+            sleep "$delay"
+            if pnpm docs:smoke; then
+              echo "Production smoke tests passed." >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+          done
+          exit 1

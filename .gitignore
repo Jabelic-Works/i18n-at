@@ -1,5 +1,8 @@
 dist
 node_modules
 __innerDocument
-docs/node_modules
-docs/.vitepress/cache
+**/.vitepress/cache/
+.cloudflare/
+.wrangler/
+.dev.vars*
+.env*
