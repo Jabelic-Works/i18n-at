@@ -32,7 +32,15 @@ After the applicable CI jobs succeed, the production job downloads the same run'
 
 ### GitHub environment
 
-In the repository's **Settings → Environments**, restrict `docs-production` to the `main` branch. Set both environment secrets with the GitHub UI or the prompts below. Use an [API token](https://developers.cloudflare.com/fundamentals/api/get-started/account-owned-tokens/) scoped to the target account with **Workers Scripts → Edit**. Keep Pages permissions out of this token. Do not put credentials in commands, source files or chat.
+In the repository's **Settings → Environments**, restrict `docs-production` to the `main` branch.
+
+Create an [account API token](https://developers.cloudflare.com/fundamentals/api/get-started/account-owned-tokens/) for the existing Worker.
+
+1. Open **Account API tokens → Create token → Start from scratch** in the target Cloudflare account.
+2. Choose **Specified Workers** and select only `i18n-at-docs`. Grant **Individual Workers → Editor**.
+3. Review the policy and remove any other permissions, including any template defaults under **Other selected permissions**. The [Editor role](https://developers.cloudflare.com/workers/authorization/workers/) can deploy this Worker. The workflow does not manage Pages, custom domains or zone routes.
+
+Set `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` in `docs-production` using the GitHub UI or the prompts below. When rotating the token, update only `CLOUDFLARE_API_TOKEN`. Keep credentials out of command arguments, source files and chat.
 
 ```sh
 gh secret set CLOUDFLARE_ACCOUNT_ID --env docs-production
