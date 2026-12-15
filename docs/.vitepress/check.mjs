@@ -3,10 +3,10 @@ import { readFileSync, readdirSync } from "node:fs";
 import { chromium } from "playwright-core";
 import { serve } from "vitepress";
 
-const production = process.argv.includes("--production");
+const remote = process.argv[2] === "--remote";
 const hostname = "https://i18n-at-docs.jabelic.workers.dev";
 const repository = "https://github.com/jabelic-works/i18n-at";
-const dist = production
+const dist = remote
   ? ".cloudflare/output/v1/workers/default/assets"
   : "docs/.vitepress/dist";
 const read = (file) => readFileSync(`${dist}/${file}`, "utf8");
@@ -21,21 +21,34 @@ for (const lang of ["", "ja-jp/"]) {
   }
 }
 
-const preview = production ? null : await serve({ root: "docs", port: 0 });
-const origin = production ? hostname : `http://127.0.0.1:${preview.server.address().port}`;
+const preview = remote ? null : await serve({ root: "docs", port: 0 });
+const origin = remote
+  ? new URL(process.argv[3] ?? hostname).origin
+  : `http://127.0.0.1:${preview.server.address().port}`;
 let browser;
 try {
-  browser = await chromium.launch({ channel: "chrome" });
+  browser = await chromium.launch();
   const page = await browser.newPage({ baseURL: origin });
   page.setDefaultTimeout(10000);
   const errors = [];
   const assets = new Set();
+  const pendingRedirects = new Set();
   page.on("pageerror", (error) => errors.push(error.message));
   page.on("response", (response) => {
     const type = response.request().resourceType();
     if (!["stylesheet", "script", "font"].includes(type)) return;
+    // Workers canonicalizes @localSearchIndex… to %40localSearchIndex….
+    // Require a successful response for the same asset at the encoded URL.
+    if (response.status() === 307 && response.headers().location) {
+      const target = new URL(response.headers().location, response.url()).href;
+      if (target !== response.url() && target === response.url().replace("@", "%40")) {
+        pendingRedirects.add(target);
+        return;
+      }
+    }
     if (!response.ok()) errors.push(`${response.status()} ${response.url()}`);
-    if (production && !response.headers()["cache-control"]?.includes("immutable")) {
+    else pendingRedirects.delete(response.url());
+    if (remote && !response.headers()["cache-control"]?.includes("immutable")) {
       errors.push(`Missing immutable cache policy on ${response.url()}`);
     }
     assets.add(type);
@@ -49,7 +62,7 @@ try {
     assert.equal(response.status(), 200, path);
     assert.equal(page.url(), origin + path);
     assert((await response.text()) === read(file), `Unexpected build at ${path}`);
-    if (production) {
+    if (remote) {
       assert.equal(response.headers()["x-frame-options"], "DENY");
       assert.match(response.headers()["cache-control"], /max-age=0/);
     }
@@ -95,6 +108,7 @@ try {
   assert.equal(await page.locator(".NotFound .code").innerText(), "404");
   assert.deepEqual(assets, new Set(["stylesheet", "script", "font"]));
   assert.deepEqual(errors, []);
+  assert.equal(pendingRedirects.size, 0, `Unresolved asset redirects: ${[...pendingRedirects]}`);
   console.log("Search, reload, 404, CSS, JavaScript and fonts verified");
 } finally {
   await browser?.close();

@@ -4,10 +4,11 @@
 
 ## Local development
 
-Run commands from the repository root. Use the Node version in `mise.toml` (26.13.1) and pnpm 10.12.4. The root lockfile covers the entire workspace. The install provides VitePress and the [Cloudflare CLI](https://developers.cloudflare.com/cf/). Browser checks use the locally installed stable Google Chrome.
+Run commands from the repository root. Use the Node version in `mise.toml` (26.13.1) and pnpm 10.12.4. The root lockfile covers the entire workspace. The install provides VitePress and the [Cloudflare CLI](https://developers.cloudflare.com/cf/). Run `pnpm docs:browser` once and after Playwright updates to install the matching [Chromium headless shell](https://playwright.dev/docs/browsers#chromium-headless-shell). The checks use an isolated browser profile.
 
 ```sh
 pnpm install --frozen-lockfile
+pnpm docs:browser
 pnpm docs:dev
 ```
 
@@ -43,12 +44,13 @@ gh secret list --env docs-production
 
 For a local operator session, run `pnpm exec cf auth whoami`. If needed, run `pnpm exec cf auth login` and approve the browser prompt. Verify the account before uploading. The CLI has its own login, independent of Wrangler.
 
-For a shareable preview after the first production deployment, build and check locally, then upload an inactive version. Use the returned preview URL. This does not switch production traffic. Treat preview URLs as public.
+For a shareable [Worker Preview](https://developers.cloudflare.com/cf/projects/#deploy-a-preview), choose a preview name and run the smoke test with the returned preview URL. This does not switch production traffic. Treat preview URLs as public.
 
 ```sh
 pnpm docs:build
 pnpm docs:check
-pnpm exec cf workers versions create --prebuilt --preview-alias docs-review
+pnpm exec cf previews deploy ./docs/.vitepress/dist --preview-name docs-review
+pnpm docs:smoke https://docs-review-i18n-at-docs.jabelic.workers.dev/
 ```
 
 Prefer the manual GitHub workflow for production. If Actions is unavailable, use a clean, up-to-date checkout of `main` after CI passes. Avoid overlapping an Actions deployment. Run `pnpm install --frozen-lockfile` and `pnpm docs:deploy` to build, check, deploy the prebuilt output and smoke-test it. To repeat just the live check, run `pnpm docs:smoke` with the exact deployed Build Output in `.cloudflare/output/v1/`.

@@ -36,6 +36,7 @@ jobs:
         with:
           args: -color
       - run: pnpm docs:build
+      - run: pnpm docs:browser
       - name: Check links, browser behavior and Cloudflare deployment
         run: pnpm docs:check
 

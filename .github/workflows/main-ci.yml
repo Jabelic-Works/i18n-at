@@ -112,6 +112,7 @@ jobs:
           node-version-file: mise.toml
           package-manager-cache: false
       - run: pnpm install --frozen-lockfile --ignore-scripts --filter . --filter docs
+      - run: pnpm docs:browser
       - uses: actions/download-artifact@v8
         with:
           artifact-ids: ${{ needs.docs-ci.outputs.artifact-id }}
