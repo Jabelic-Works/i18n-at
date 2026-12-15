@@ -1,6 +1,0 @@
-name = "i18n-at-docs"
-compatibility_date = "2025-09-21"
-pages_build_output_dir = ".vitepress/dist"
-
-[build]
-command = "npx vitepress build"

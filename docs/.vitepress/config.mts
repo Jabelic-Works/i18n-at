@@ -1,6 +1,7 @@
 import { defineConfig } from "vitepress";
 
 const repositoryUrl = "https://github.com/jabelic-works/i18n-at";
+const hostname = "https://i18n-at-docs.jabelic.workers.dev";
 
 // https://vitepress.dev/reference/site-config
 export default defineConfig({
@@ -17,6 +18,19 @@ export default defineConfig({
       description:
         "Type-safe internationalization tool for Next.js App Router with co-location and IDE code jumping",
       themeConfig: {
+        // The four original English guides have no same-path Japanese translation.
+        i18nRouting(_, route) {
+          const guides: Record<string, string> = {
+            "quick-start.md": "essentials/getting-started",
+            "api-reference.md": "api/core-functions",
+            "why-this-library.md": "introduction/what-is-i18n-at",
+            "advanced-usage.md": "advanced/typescript-support",
+          };
+          const source = route.data.relativePath;
+          if (guides[source]) return `/ja-jp/${guides[source]}${route.query}`;
+          const path = source.replace(/(^|\/)index\.md$/, "$1").replace(/\.md$/, "");
+          return `/ja-jp/${path}${route.query}${route.hash}`;
+        },
         nav: [
           { text: "Home", link: "/" },
           { text: "Guide", link: "/introduction/what-is-i18n-at" },
@@ -53,17 +67,13 @@ export default defineConfig({
     ["meta", { name: "og:type", content: "website" }],
     ["meta", { name: "og:locale", content: "en" }],
     ["meta", { name: "og:site_name", content: "i18n-at" }],
-    // ["meta", { name: "og:image", content: "https://i18n-at.dev/og-image.png" }],
   ],
-  // sitemap: {
-  //   hostname: "https://i18n-at.dev",
-  // },
-  ignoreDeadLinks: [
-    // Ignore old files that are being migrated
-    /^\/api-reference/,
-    /^\/essentials\/pluralization/,
-    /^\/advanced\/component-interpolation/,
-  ],
+  sitemap: { hostname },
+  transformHead({ pageData }) {
+    if (pageData.isNotFound) return;
+    const path = pageData.relativePath.replace(/(^|\/)index\.md$/, "$1").replace(/\.md$/, "");
+    return [["link", { rel: "canonical", href: `${hostname}/${path}` }]];
+  },
   themeConfig: {
     // https://vitepress.dev/reference/default-theme-config
     sidebar: {

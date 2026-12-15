@@ -4,11 +4,6 @@
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=()
 
-/*.js
-  Cache-Control: public, max-age=31536000, immutable
-
-/*.css
-  Cache-Control: public, max-age=31536000, immutable
-
-/*.woff2
+# VitePress fingerprints files under /assets/. HTML and hashmap.json must revalidate.
+/assets/*
   Cache-Control: public, max-age=31536000, immutable
