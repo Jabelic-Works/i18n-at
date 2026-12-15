@@ -22,6 +22,19 @@ export interface Registry {
 }
 
 const registry = "https://registry.npmjs.org/i18n-at";
+const repository = "git+https://github.com/Jabelic-Works/i18n-at.git";
+
+// npm verifies the exact case in GitHub's provenance. Only the immutable
+// v0.3.1 tag needs a correction in the temporary packaging worktree.
+export function releaseManifest(original: string) {
+  const pkg: PackageManifest = JSON.parse(original);
+  if (pkg.version === "0.3.1" && pkg.repository.url === repository.toLowerCase()) {
+    pkg.repository.url = repository;
+    return JSON.stringify(pkg, null, 2) + "\n";
+  }
+  assert.equal(pkg.repository.url, repository, "Repository must match GitHub provenance");
+  return original;
+}
 
 function parseVersion(version: string) {
   assert.match(version, /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/);
@@ -97,7 +110,7 @@ export function inspectTarball(file: string, version: string) {
   const pkg: PackageManifest = JSON.parse(tar("-xOzf", file, "package/package.json"));
   assert.equal(pkg.name, "i18n-at");
   assert.equal(pkg.version, version);
-  assert.match(pkg.repository.url, /^git\+https:\/\/github\.com\/jabelic-works\/i18n-at\.git$/i);
+  assert.equal(pkg.repository.url, repository, "Packed repository must match GitHub provenance");
   const files = new Set(tar("-tzf", file).split("\n"));
   for (const file of files) {
     assert.match(file, /^package\/(README\.md|package\.json|dist\/[\w.-]+\.(c?js|d\.c?ts))$/);

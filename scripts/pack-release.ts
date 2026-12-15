@@ -3,7 +3,7 @@ import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { inspectTarball, manifests, metadata, publicationState, sourceCommit } from "./release.ts";
+import { inspectTarball, manifests, metadata, publicationState, releaseManifest, sourceCommit } from "./release.ts";
 
 const [destination, version = manifests(".").core.version] = process.argv.slice(2);
 assert(destination, "Provide an output directory for the npm tarball");
@@ -21,7 +21,16 @@ try {
   run("pnpm", ["--filter", "i18n-at", "typecheck"]);
   run("pnpm", ["--filter", "i18n-at", "test", "--run"]);
   run("pnpm", ["--filter", "i18n-at", "build"]);
-  run("npm", ["pack", "--ignore-scripts", "--pack-destination", output], path.join(source, "packages/core"));
+  const core = path.join(source, "packages/core");
+  const file = path.join(core, "package.json");
+  const original = fs.readFileSync(file, "utf8");
+  const manifest = releaseManifest(original);
+  try {
+    if (manifest !== original) fs.writeFileSync(file, manifest);
+    run("npm", ["pack", "--ignore-scripts", "--pack-destination", output], core);
+  } finally {
+    if (manifest !== original) fs.writeFileSync(file, original);
+  }
 } finally {
   run("git", ["worktree", "remove", source], process.cwd());
 }
