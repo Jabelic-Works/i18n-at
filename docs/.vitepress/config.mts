@@ -1,5 +1,7 @@
 import { defineConfig } from "vitepress";
 
+const repositoryUrl = "https://github.com/jabelic-works/i18n-at";
+
 // https://vitepress.dev/reference/site-config
 export default defineConfig({
   title: "i18n-at",
@@ -21,7 +23,7 @@ export default defineConfig({
           { text: "API", link: "/api/core-functions" },
         ],
         editLink: {
-          pattern: "https://github.com/jabelic/i18n-at/edit/main/docs/:path",
+          pattern: `${repositoryUrl}/edit/main/docs/:path`,
           text: "Edit this page on GitHub",
         },
       },
@@ -40,7 +42,7 @@ export default defineConfig({
           { text: "API", link: "/ja-jp/api/core-functions" },
         ],
         editLink: {
-          pattern: "https://github.com/jabelic/i18n-at/edit/main/docs/:path",
+          pattern: `${repositoryUrl}/edit/main/docs/:path`,
           text: "GitHubでこのページを編集",
         },
       },
@@ -196,9 +198,7 @@ export default defineConfig({
       ],
     },
 
-    socialLinks: [
-      { icon: "github", link: "https://github.com/jabelic/i18n-at" },
-    ],
+    socialLinks: [{ icon: "github", link: repositoryUrl }],
 
     footer: {
       message: "Released under the MIT License.",
