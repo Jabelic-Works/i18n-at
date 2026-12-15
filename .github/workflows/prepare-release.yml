@@ -33,14 +33,18 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 10.12.4
       - uses: actions/setup-node@v7
         with:
           node-version-file: mise.toml
           package-manager-cache: false
+      - run: pnpm install --frozen-lockfile --ignore-scripts --filter .
       - name: Check the current release and prepare the manifests
         env:
           TYPE: ${{ inputs.version_type }}
-        run: node scripts/bump-version.js "$TYPE" ${{ inputs.dry_run && '--dry-run' || '' }} | tee -a "$GITHUB_STEP_SUMMARY"
+        run: pnpm exec jiti scripts/bump-version.ts "$TYPE" ${{ inputs.dry_run && '--dry-run' || '' }} | tee -a "$GITHUB_STEP_SUMMARY"
         shell: bash
       - name: Open the version PR
         if: "!inputs.dry_run"

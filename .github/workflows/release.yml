@@ -29,9 +29,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     outputs:
-      source: ${{ steps.source.outputs.sha }}
-      state: ${{ steps.inspect.outputs.state }}
-      integrity: ${{ steps.inspect.outputs.integrity }}
+      source: ${{ steps.pack.outputs.sha }}
+      state: ${{ steps.pack.outputs.state }}
+      integrity: ${{ steps.pack.outputs.integrity }}
       artifact: ${{ steps.upload.outputs.artifact-id }}
     steps:
       - uses: actions/checkout@v7
@@ -45,23 +45,13 @@ jobs:
         with:
           node-version-file: mise.toml
           package-manager-cache: false
-      - run: node --test scripts/release.test.js
-      - name: Select the release commit
-        id: source
-        run: |
-          sha=$(node scripts/release.js source "$VERSION")
-          git worktree add --detach "$RUNNER_TEMP/source" "$sha"
-          echo "sha=$sha" >> "$GITHUB_OUTPUT"
-      - name: Build, test and pack once
-        run: bash scripts/pack-release.sh "$RUNNER_TEMP/source" "$RUNNER_TEMP/package"
-      - name: Check npm metadata and tarball integrity
-        id: inspect
-        run: |
-          node scripts/release.js inspect "$VERSION" "$RUNNER_TEMP/package/i18n-at-$VERSION.tgz" >> "$GITHUB_OUTPUT"
-          echo "Checked i18n-at@$VERSION from ${{ steps.source.outputs.sha }}. Dry run = ${{ inputs.dry_run }}." >> "$GITHUB_STEP_SUMMARY"
-      - name: Rehearse a new publication without credentials
-        if: steps.inspect.outputs.state == 'publish'
-        run: npm publish "$RUNNER_TEMP/package/i18n-at-$VERSION.tgz" --dry-run --ignore-scripts --access public --registry=https://registry.npmjs.org/
+      - run: pnpm install --frozen-lockfile --ignore-scripts --filter .
+      - run: pnpm release:check
+      - name: Select the source, test and verify the npm tarball
+        id: pack
+        run: pnpm exec jiti scripts/pack-release.ts "$RUNNER_TEMP/package" "$VERSION"
+      - name: Summarize the selected source
+        run: echo "Checked i18n-at@$VERSION from ${{ steps.pack.outputs.sha }}. Dry run = ${{ inputs.dry_run }}." >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v7
         id: upload
         if: "!inputs.dry_run"
@@ -132,8 +122,16 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 10.12.4
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: mise.toml
+          package-manager-cache: false
+      - run: pnpm install --frozen-lockfile --ignore-scripts --filter .
       - name: Create the GitHub release after npm verification
         env:
           GH_TOKEN: ${{ github.token }}
           SOURCE: ${{ needs.package.outputs.source }}
-        run: bash scripts/github-release.sh
+        run: pnpm exec jiti scripts/github-release.ts

@@ -107,6 +107,16 @@ npm trust github i18n-at --repo Jabelic-Works/i18n-at --file release.yml --env n
 
 Skip creation if the correct connection already exists. The publishing job runs on a GitHub-hosted runner with OIDC and provenance. No npm secret is required.
 
+## Local release checks
+
+Run `pnpm install --frozen-lockfile` at the repository root. The release scripts use TypeScript and the workspace's pinned `jiti`. Run `pnpm release:check` to type-check them and run their tests. To build and inspect the tarball without publishing, use
+
+```sh
+pnpm exec jiti scripts/pack-release.ts "$(mktemp -d)"
+```
+
+The pack script builds the tag for an existing release or the current commit for a new release in a temporary Git worktree. It ignores uncommitted package changes and runs npm's dry run for an unpublished version.
+
 ## Normal release
 
 Run [Prepare release PR](https://github.com/Jabelic-Works/i18n-at/actions/workflows/prepare-release.yml) on `main`. Choose patch, minor or major. Preview first, then clear **Preview only** to submit the two version changes for review. If Actions cannot create the PR, use the branch link in the summary. Locally, `pnpm version:dry-run` previews a patch without changing files. Use `pnpm version:patch`, `pnpm version:minor` or `pnpm version:major` on a branch to prepare a PR yourself.

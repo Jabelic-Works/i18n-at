@@ -4,13 +4,15 @@ on:
   push:
     paths:
       - ".github/workflows/**"
-      - "scripts/*release*"
-      - "scripts/bump-version.js"
+      - "scripts/**"
+      - "package.json"
+      - "pnpm-lock.yaml"
   pull_request:
     paths:
       - ".github/workflows/**"
-      - "scripts/*release*"
-      - "scripts/bump-version.js"
+      - "scripts/**"
+      - "package.json"
+      - "pnpm-lock.yaml"
 
 permissions:
   contents: read
@@ -46,12 +48,7 @@ jobs:
         with:
           node-version-file: mise.toml
           package-manager-cache: false
-      - name: Test release decisions and build the selected package without publishing
-        run: |
-          node --test scripts/release.test.js
-          shellcheck scripts/{pack-release,github-release}.sh
-          version=$(node -p 'require("./packages/core/package.json").version')
-          sha=$(node scripts/release.js source "$version")
-          git worktree add --detach "$RUNNER_TEMP/source" "$sha"
-          bash scripts/pack-release.sh "$RUNNER_TEMP/source" "$RUNNER_TEMP/package"
-          node scripts/release.js inspect "$version" "$RUNNER_TEMP/package/i18n-at-$version.tgz"
+      - run: pnpm install --frozen-lockfile --ignore-scripts --filter .
+      - run: pnpm release:check
+      - name: Build and validate the release without publishing
+        run: pnpm exec jiti scripts/pack-release.ts "$RUNNER_TEMP/package"

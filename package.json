@@ -15,14 +15,17 @@
     "docs:preview": "pnpm --dir docs docs:preview",
     "docs:smoke": "node docs/.vitepress/check.mjs --remote",
     "test": "pnpm -r test",
-    "version:patch": "node scripts/bump-version.js patch",
-    "version:minor": "node scripts/bump-version.js minor",
-    "version:major": "node scripts/bump-version.js major",
-    "version:dry-run": "node scripts/bump-version.js patch --dry-run",
+    "version:patch": "jiti scripts/bump-version.ts patch",
+    "version:minor": "jiti scripts/bump-version.ts minor",
+    "version:major": "jiti scripts/bump-version.ts major",
+    "version:dry-run": "jiti scripts/bump-version.ts patch --dry-run",
+    "release:check": "tsc --noEmit -p scripts/tsconfig.json && jiti scripts/release.test.ts",
     "release:prepare": "pnpm build && pnpm version:dry-run"
   },
   "devDependencies": {
+    "@types/node": "26.6.5",
     "cf": "1.1.0",
+    "jiti": "2.7.0",
     "typescript": "^7.0.2"
   },
   "packageManager": "pnpm@10.12.4",

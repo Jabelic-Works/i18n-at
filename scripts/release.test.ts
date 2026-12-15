@@ -1,25 +1,25 @@
-const assert = require("node:assert/strict");
-const { test } = require("node:test");
-const { execFileSync } = require("node:child_process");
-const fs = require("node:fs");
-const os = require("node:os");
-const path = require("node:path");
-const { compare, nextVersion, metadata, publicationState, manifests } = require("./release");
+import assert from "node:assert/strict";
+import { test, type TestContext } from "node:test";
+import { execFileSync } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { compare, nextVersion, metadata, publicationState, manifests, sourceCommit } from "./release.ts";
 
-function fixture(t) {
+function fixture(t: TestContext) {
   const cwd = fs.mkdtempSync(path.join(os.tmpdir(), "release-test-"));
   t.after(() => fs.rmSync(cwd, { recursive: true, force: true }));
   fs.mkdirSync(path.join(cwd, "packages/core"), { recursive: true });
   fs.writeFileSync(path.join(cwd, "package.json"), '{"private":true,"version":"0.3.1"}');
   fs.writeFileSync(path.join(cwd, "packages/core/package.json"), '{"name":"i18n-at","version":"0.3.1"}');
-  for (const file of ["release.js", "bump-version.js"]) {
-    fs.mkdirSync(path.join(cwd, "scripts"), { recursive: true });
-    fs.copyFileSync(path.join(__dirname, file), path.join(cwd, "scripts", file));
+  fs.mkdirSync(path.join(cwd, "scripts"));
+  for (const file of ["release.ts", "bump-version.ts"]) {
+    fs.copyFileSync(path.join(import.meta.dirname, file), path.join(cwd, "scripts", file));
   }
   return cwd;
 }
 
-function registry(latest) {
+function registry(latest: string) {
   return {
     name: "i18n-at",
     "dist-tags": { latest },
@@ -53,11 +53,13 @@ test("retries require the same tarball and never move latest backwards", () => {
 
 test("dry runs and unresolved releases leave working files untouched", (t) => {
   const cwd = fixture(t);
-  const bump = (latest, ...args) => {
+  const bump = (latest: string, ...args: string[]) => {
     fs.writeFileSync(path.join(cwd, "mock.cjs"),
       `globalThis.fetch = async () => Response.json(${JSON.stringify(registry(latest))})`);
-    return execFileSync(process.execPath, ["-r", "./mock.cjs", "scripts/bump-version.js", "patch", ...args],
-      { cwd, stdio: "pipe" });
+    return execFileSync("jiti", ["scripts/bump-version.ts", "patch", ...args], {
+      cwd, stdio: "pipe",
+      env: { ...process.env, NODE_OPTIONS: "--require=./mock.cjs" },
+    });
   };
   const file = path.join(cwd, "packages/core/package.json");
   const before = fs.readFileSync(file);
@@ -70,9 +72,8 @@ test("dry runs and unresolved releases leave working files untouched", (t) => {
 
 test("recover the tagged source, reject wrong versions and unrelated tags", (t) => {
   const cwd = fixture(t);
-  const git = (...args) => execFileSync("git", args, { cwd, encoding: "utf8" }).trim();
-  const source = (version) => execFileSync(process.execPath, ["scripts/release.js", "source", version],
-    { cwd, encoding: "utf8", stdio: "pipe" }).trim();
+  const git = (...args: string[]) => execFileSync("git", args, { cwd, encoding: "utf8" }).trim();
+  const source = (version: string) => sourceCommit(version, cwd);
   git("init", "-q");
   git("config", "user.email", "test@example.org");
   git("config", "user.name", "Test");
@@ -93,7 +94,7 @@ test("recover the tagged source, reject wrong versions and unrelated tags", (t) 
 
 test("GitHub release retries preserve notes, repair placeholders and reject tag conflicts", (t) => {
   const cwd = fixture(t);
-  const git = (...args) => execFileSync("git", args, { cwd, encoding: "utf8" }).trim();
+  const git = (...args: string[]) => execFileSync("git", args, { cwd, encoding: "utf8" }).trim();
   git("init", "-q");
   git("-c", "user.name=Test", "-c", "user.email=test@example.org", "commit",
     "--allow-empty", "--no-gpg-sign", "-qm", "version");
@@ -107,10 +108,10 @@ case "$*" in
   "release view "*) echo "https://example.org/release" ;;
 esac
 `, { mode: 0o755 });
-  const run = (existing, body, source = sha) => {
+  const run = (existing: string, body: string, source = sha) => {
     const log = path.join(cwd, "commands");
     fs.writeFileSync(log, "");
-    execFileSync("bash", [path.join(__dirname, "github-release.sh")], {
+    execFileSync("jiti", [path.join(import.meta.dirname, "github-release.ts")], {
       cwd,
       stdio: "pipe",
       env: {
