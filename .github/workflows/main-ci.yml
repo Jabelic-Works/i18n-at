@@ -16,6 +16,7 @@ jobs:
       pull-requests: read
     outputs:
       core-changed: ${{ steps.changes.outputs.core }}
+      release-version: ${{ steps.version.outputs.version }}
       docs-changed: ${{ steps.changes.outputs.docs }}
       examples-changed: ${{ steps.changes.outputs.examples }}
     steps:
@@ -56,6 +57,27 @@ jobs:
               - 'package.json'
               - 'pnpm-lock.yaml'
               - 'pnpm-workspace.yaml'
+
+      - name: Detect a core version increase on main
+        id: version
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.changes.outputs.core == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BEFORE: ${{ github.event.before }}
+        shell: bash
+        run: |
+          version_at() {
+            gh api "repos/$GITHUB_REPOSITORY/contents/packages/core/package.json?ref=$1" \
+              --jq '.content' | base64 --decode | jq -er '.version'
+          }
+          previous=$(version_at "$BEFORE")
+          current=$(version_at "$GITHUB_SHA")
+          if [[ "$previous" == "$current" ]]; then
+            exit 0
+          fi
+          [[ "$current" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          test "$(printf '%s\n' "$previous" "$current" | sort -V | tail -1)" = "$current"
+          echo "version=$current" >> "$GITHUB_OUTPUT"
 
   core-ci:
     needs: check-changes
@@ -154,3 +176,24 @@ jobs:
             fi
           done
           exit 1
+
+  request-release:
+    needs: [check-changes, core-ci, integration-test]
+    if: >-
+      !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main' &&
+      github.repository == 'Jabelic-Works/i18n-at' && needs.core-ci.result == 'success' &&
+      needs.integration-test.result == 'success' && needs.check-changes.outputs.release-version != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - name: Dispatch Release only when the core version increases
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.check-changes.outputs.release-version }}
+        run: |
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
+          gh workflow run release.yml --repo "$GITHUB_REPOSITORY" --ref main \
+            -f version="$VERSION" -f dry_run=false >> "$GITHUB_STEP_SUMMARY"
+        shell: bash

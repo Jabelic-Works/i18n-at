@@ -87,3 +87,52 @@ curl -I 'https://PREVIEW_HOST/ja-jp/api/core-functions?source=docs'
 ```
 
 To restore the prior Pages deployment, run `pnpm exec cf pages deployments rollback DEPLOYMENT_ID --project-name i18n-at-docs`. Clients may cache a permanent redirect. Keep Workers serving a healthy version during recovery.
+
+# Releasing i18n-at
+
+Only `packages/core` is published. [npm](https://www.npmjs.com/package/i18n-at) records the public version. A green Main CI run alone does not confirm publication.
+
+## One-time setup
+
+1. Restrict the GitHub environment `npm-production` to the **main branch**. Keep it separate from Cloudflare credentials.
+2. A maintainer with npm two-factor authentication must [configure Trusted Publishing](https://docs.npmjs.com/trusted-publishers/) for the package `i18n-at`. Use GitHub Actions, owner `Jabelic-Works`, repository `i18n-at`, workflow filename `release.yml`, environment `npm-production`, and allow direct `npm publish`. The workflow does not need permission to manage dist-tags separately.
+3. Complete the first publish within two days of registration. After confirming OIDC works, remove any unused publishing tokens and consider disabling token-based publishing in npm settings.
+
+With npm 11.15 or later, the equivalent setup commands for a signed-in maintainer are
+
+```sh
+npm trust list i18n-at
+npm trust github i18n-at --repo Jabelic-Works/i18n-at --file release.yml --env npm-production --allow-publish
+```
+
+Skip creation if the correct connection already exists. The publishing job runs on a GitHub-hosted runner with OIDC and provenance. No npm secret is required.
+
+## Local release checks
+
+Run `pnpm install --frozen-lockfile` at the repository root. The release scripts use TypeScript and the workspace's pinned `jiti`. Run `pnpm release:check` to type-check them and run their tests. To build and inspect the tarball without publishing, use
+
+```sh
+pnpm exec jiti scripts/pack-release.ts "$(mktemp -d)"
+```
+
+The pack script builds the tag for an existing release or the current commit for a new release in a temporary Git worktree. It ignores uncommitted package changes and runs npm's dry run for an unpublished version.
+
+## Normal release
+
+Run [Prepare release PR](https://github.com/Jabelic-Works/i18n-at/actions/workflows/prepare-release.yml) on `main`. Choose patch, minor or major. Preview first, then clear **Preview only** to submit the two version changes for review. If Actions cannot create the PR, use the branch link in the summary. Locally, `pnpm version:dry-run` previews a patch without changing files. Use `pnpm version:patch`, `pnpm version:minor` or `pnpm version:major` on a branch to prepare a PR yourself.
+
+Merging a version increase triggers [Main CI](https://github.com/Jabelic-Works/i18n-at/actions/workflows/main-ci.yml). After CI passes, it requests a separate [Release](https://github.com/Jabelic-Works/i18n-at/actions/workflows/release.yml) run. Dependency updates with an unchanged core version skip this step. Check the **Release** run for the npm and GitHub links.
+
+The workflow type-checks, tests, builds and packs the package once. It publishes the validated tarball, checks the registry version, SHA-512 integrity and `latest`, then creates the tag and GitHub Release with generated notes. Leave tagging to the workflow.
+
+## Preview and recovery
+
+Run **Release** on `main` with the exact current version from both manifests, without a leading `v`. The default dry run builds and checks the package without publishing. To publish or resume an interrupted release, repeat with `dry_run=false` after checking the source commit in the summary.
+
+```sh
+version=$(node -p 'require("./packages/core/package.json").version')
+gh workflow run release.yml --ref main -f version="$version" -f dry_run=true
+npm view i18n-at dist-tags
+```
+
+If a tag already exists, the workflow builds its commit and lockfile after confirming it belongs to the history of main. This recovers the original `v0.3.1` tag without moving it. An existing npm version with identical integrity skips upload and allows GitHub Release repair. A different tarball, a newer `latest`, or a conflicting tag stops the run. Investigate any mismatch before preparing another release. Published npm versions are immutable. Ship a new patch for corrections.

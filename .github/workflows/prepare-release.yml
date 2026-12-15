@@ -1,0 +1,64 @@
+name: Prepare release PR
+
+on:
+  workflow_dispatch:
+    inputs:
+      version_type:
+        description: Version increment
+        required: true
+        default: patch
+        type: choice
+        options: [patch, minor, major]
+      dry_run:
+        description: Preview only
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: prepare-release
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    if: github.repository == 'Jabelic-Works/i18n-at' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 10.12.4
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: mise.toml
+          package-manager-cache: false
+      - run: pnpm install --frozen-lockfile --ignore-scripts --filter .
+      - name: Check the current release and prepare the manifests
+        env:
+          TYPE: ${{ inputs.version_type }}
+        run: pnpm exec jiti scripts/bump-version.ts "$TYPE" ${{ inputs.dry_run && '--dry-run' || '' }} | tee -a "$GITHUB_STEP_SUMMARY"
+        shell: bash
+      - name: Open the version PR
+        if: "!inputs.dry_run"
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(node -p 'require("./packages/core/package.json").version')
+          branch="release/v$version"
+          gh auth setup-git
+          git switch -c "$branch"
+          git add package.json packages/core/package.json
+          git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com \
+            commit -m "chore: release v$version"
+          git push origin "$branch"
+          echo "Release branch [$branch](https://github.com/$GITHUB_REPOSITORY/compare/main...$branch?quick_pull=1)" >> "$GITHUB_STEP_SUMMARY"
+          gh pr create --base main --head "$branch" --title "chore: release v$version" \
+            --body "Merging triggers CI and npm publishing for i18n-at@$version." >> "$GITHUB_STEP_SUMMARY"

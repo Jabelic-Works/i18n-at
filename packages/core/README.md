@@ -92,7 +92,7 @@ Unlike traditional i18n solutions that force you to manage translations in separ
 
 ## 🤝 Contributing
 
-We welcome contributions! Please see our [Contributing Guide](https://github.com/jabelic-works/i18n-at/blob/main/CONTRIBUTING.md).
+See the [Contributing Guide](https://github.com/jabelic-works/i18n-at/blob/main/CONTRIBUTING.md) for documentation and [npm release instructions](https://github.com/jabelic-works/i18n-at/blob/main/CONTRIBUTING.md#releasing-i18n-at).
 
 ## 📄 License
 
