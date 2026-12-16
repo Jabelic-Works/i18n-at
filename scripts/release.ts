@@ -24,18 +24,6 @@ export interface Registry {
 const registry = "https://registry.npmjs.org/i18n-at";
 const repository = "git+https://github.com/Jabelic-Works/i18n-at.git";
 
-// npm verifies the exact case in GitHub's provenance. Only the immutable
-// v0.3.1 tag needs a correction in the temporary packaging worktree.
-export function releaseManifest(original: string) {
-  const pkg: PackageManifest = JSON.parse(original);
-  if (pkg.version === "0.3.1" && pkg.repository.url === repository.toLowerCase()) {
-    pkg.repository.url = repository;
-    return JSON.stringify(pkg, null, 2) + "\n";
-  }
-  assert.equal(pkg.repository.url, repository, "Repository must match GitHub provenance");
-  return original;
-}
-
 function parseVersion(version: string) {
   assert.match(version, /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/);
   const parts = version.split(".").map(Number);
@@ -92,8 +80,7 @@ export function publicationState(data: Registry, version: string, integrity: str
   return "verified";
 }
 
-// A failed historical release can already have a tag. Rebuild its exact source
-// and lockfile instead of attaching different bytes to the same release.
+// Use the original source and lockfile when verifying an already tagged release.
 export function sourceCommit(version: string, cwd: string) {
   parseVersion(version);
   assert.equal(version, manifests(cwd).core.version, "Requested version must match main");

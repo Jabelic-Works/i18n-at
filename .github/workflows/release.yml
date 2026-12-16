@@ -85,7 +85,13 @@ jobs:
       - name: Check artifact and current main before publishing
         env:
           GH_TOKEN: ${{ github.token }}
+          SOURCE: ${{ needs.package.outputs.source }}
+          STATE: ${{ needs.package.outputs.state }}
         run: |
+          if [[ "$STATE" == publish && "$SOURCE" != "$GITHUB_SHA" ]]; then
+            echo "::error::A new npm publication must use the workflow commit for provenance."
+            exit 1
+          fi
           actual=$(openssl dgst -sha512 -binary "i18n-at-$VERSION.tgz" | openssl base64 -A)
           test "sha512-$actual" = "$INTEGRITY"
           test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA" || {
