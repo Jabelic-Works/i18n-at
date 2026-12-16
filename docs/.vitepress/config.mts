@@ -18,11 +18,11 @@ export default defineConfig({
       description:
         "Type-safe internationalization tool for Next.js App Router with co-location and IDE code jumping",
       themeConfig: {
-        // The four original English guides have no same-path Japanese translation.
+        // These Japanese pages have different paths or headings, so omit the English hash.
         i18nRouting(_, route) {
           const guides: Record<string, string> = {
             "quick-start.md": "essentials/getting-started",
-            "api-reference.md": "api/core-functions",
+            "api-reference.md": "api-reference",
             "why-this-library.md": "introduction/what-is-i18n-at",
             "advanced-usage.md": "advanced/typescript-support",
           };
@@ -33,8 +33,8 @@ export default defineConfig({
         },
         nav: [
           { text: "Home", link: "/" },
-          { text: "Guide", link: "/introduction/what-is-i18n-at" },
-          { text: "API", link: "/api/core-functions" },
+          { text: "Guide", link: "/essentials/getting-started" },
+          { text: "API", link: "/api-reference" },
         ],
         editLink: {
           pattern: `${repositoryUrl}/edit/main/docs/:path`,
@@ -52,8 +52,8 @@ export default defineConfig({
       themeConfig: {
         nav: [
           { text: "ホーム", link: "/ja-jp/" },
-          { text: "ガイド", link: "/ja-jp/introduction/what-is-i18n-at" },
-          { text: "API", link: "/ja-jp/api/core-functions" },
+          { text: "ガイド", link: "/ja-jp/essentials/getting-started" },
+          { text: "API", link: "/ja-jp/api-reference" },
         ],
         editLink: {
           pattern: `${repositoryUrl}/edit/main/docs/:path`,
@@ -133,6 +133,7 @@ export default defineConfig({
         {
           text: "API Reference",
           items: [
+            { text: "Overview", link: "/api-reference" },
             { text: "Core Functions", link: "/api/core-functions" },
             { text: "Server Functions", link: "/api/server-functions" },
             { text: "Client Functions", link: "/api/client-functions" },
@@ -199,6 +200,7 @@ export default defineConfig({
         {
           text: "API リファレンス",
           items: [
+            { text: "概要", link: "/ja-jp/api-reference" },
             { text: "コア関数", link: "/ja-jp/api/core-functions" },
             { text: "サーバー関数", link: "/ja-jp/api/server-functions" },
             { text: "クライアント関数", link: "/ja-jp/api/client-functions" },

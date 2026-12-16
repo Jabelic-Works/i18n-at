@@ -96,6 +96,18 @@ try {
 
   for (const [home, term] of [["/", "Why Co-location Scales"], ["/ja-jp/", "コロケーション"]]) {
     await page.goto(home);
+    const nav = page.locator("header");
+    for (const [label, target] of [
+      [home === "/" ? "Guide" : "ガイド", "essentials/getting-started"],
+      ["API", "api-reference"],
+    ]) {
+      const link = nav.getByRole("link", { name: label, exact: true });
+      assert.equal(await link.getAttribute("href"), home + target);
+      await link.click();
+      await page.waitForURL(origin + home + target);
+    }
+
+    await page.goto(home);
     await page.locator(".VPNavBarSearchButton").click();
     await page.locator('input[type="search"]').fill(term);
     const guide = home + "introduction/why-co-location-scales";
@@ -109,7 +121,7 @@ try {
   assert.deepEqual(assets, new Set(["stylesheet", "script", "font"]));
   assert.deepEqual(errors, []);
   assert.equal(pendingRedirects.size, 0, `Unresolved asset redirects: ${[...pendingRedirects]}`);
-  console.log("Search, reload, 404, CSS, JavaScript and fonts verified");
+  console.log("Header navigation, search, reload, 404, CSS, JavaScript and fonts verified");
 } finally {
   await browser?.close();
   preview?.server.close();
