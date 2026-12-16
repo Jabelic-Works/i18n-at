@@ -65,7 +65,7 @@ jobs:
     if: "!inputs.dry_run"
     needs: package
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     environment: npm-production
     permissions:
       contents: read
@@ -97,17 +97,24 @@ jobs:
         run: npm publish "./i18n-at-$VERSION.tgz" --access public --provenance --ignore-scripts
       - name: Verify the public version, integrity and latest tag
         run: |
-          for delay in 0 5 10 20 30; do
-            sleep "$delay"
-            if curl -fsS --max-time 15 -H 'Cache-Control: no-cache' https://registry.npmjs.org/i18n-at |
+          # npm can accept the upload several minutes before it appears in the registry.
+          deadline=$((SECONDS + 300))
+          while true; do
+            remaining=$((deadline - SECONDS))
+            if (( remaining <= 0 )); then break; fi
+            if curl -fsS --max-time "$((remaining < 15 ? remaining : 15))" -H 'Cache-Control: no-cache' https://registry.npmjs.org/i18n-at |
               jq -e --arg v "$VERSION" --arg hash "$INTEGRITY" '
                 .name == "i18n-at" and ."dist-tags".latest == $v and
                 .versions[$v].version == $v and .versions[$v].dist.integrity == $hash'; then
               echo "[Verified i18n-at@$VERSION](https://www.npmjs.com/package/i18n-at/v/$VERSION)" >> "$GITHUB_STEP_SUMMARY"
               exit 0
             fi
+            remaining=$((deadline - SECONDS))
+            if (( remaining <= 1 )); then break; fi
+            # Leave time for one last request before the deadline.
+            sleep "$((remaining > 15 ? 15 : remaining - 1))"
           done
-          echo "::error::npm verification failed. Check the registry before retrying."
+          echo "::error::Could not verify i18n-at@$VERSION on npm within 5 minutes. Check the registry before retrying."
           exit 1
         shell: bash
 
