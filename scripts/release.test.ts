@@ -4,7 +4,7 @@ import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { compare, nextVersion, metadata, publicationState, manifests, sourceCommit } from "./release.ts";
+import { compare, nextVersion, metadata, publicationState, manifests, releaseManifest, sourceCommit } from "./release.ts";
 
 function fixture(t: TestContext) {
   const cwd = fs.mkdtempSync(path.join(os.tmpdir(), "release-test-"));
@@ -128,4 +128,14 @@ esac
   assert.doesNotMatch(run("1", "Maintainer notes"), /release (edit|create)/);
   assert.match(run("1", "Automated release for v0.3.1."), /release edit v0.3.1/);
   assert.throws(() => run("1", "", "0".repeat(40)), /different commit/);
+});
+
+test("only correct the historical 0.3.1 repository casing for npm provenance", () => {
+  const url = "git+https://github.com/Jabelic-Works/i18n-at.git";
+  const original = { version: "0.3.1", repository: { url: url.toLowerCase() }, name: "i18n-at" };
+  const canonical = { ...original, repository: { url } };
+  assert.deepEqual(JSON.parse(releaseManifest(JSON.stringify(original))), canonical);
+  assert.equal(releaseManifest(JSON.stringify(canonical)), JSON.stringify(canonical));
+  assert.throws(() => releaseManifest(JSON.stringify({ ...original, version: "0.3.2" })), /provenance/);
+  assert.throws(() => releaseManifest(JSON.stringify({ ...original, repository: { url: "other" } })), /provenance/);
 });
