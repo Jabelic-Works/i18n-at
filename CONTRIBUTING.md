@@ -94,7 +94,7 @@ Only `packages/core` is published. [npm](https://www.npmjs.com/package/i18n-at) 
 
 ## One-time setup
 
-1. Restrict the GitHub environment `npm-production` to the **main branch**. Keep it separate from Cloudflare credentials.
+1. Restrict the GitHub environment `npm-production` to the **main branch**. Set `jabelic` as the only required reviewer and disable administrator bypass. Leave **Prevent self-review** unchecked so `jabelic` can approve a manually triggered release. Keep this environment separate from Cloudflare credentials.
 2. A maintainer with npm two-factor authentication must [configure Trusted Publishing](https://docs.npmjs.com/trusted-publishers/) for the package `i18n-at`. Use GitHub Actions, owner `Jabelic-Works`, repository `i18n-at`, workflow filename `release.yml`, environment `npm-production`, and allow direct `npm publish`. The workflow does not need permission to manage dist-tags separately.
 3. Complete the first publish within two days of registration. After confirming OIDC works, remove any unused publishing tokens and consider disabling token-based publishing in npm settings.
 
@@ -121,9 +121,11 @@ The pack script builds the tag for an existing release or the current commit for
 
 Run [Prepare release PR](https://github.com/Jabelic-Works/i18n-at/actions/workflows/prepare-release.yml) on `main`. Choose patch, minor or major. Preview first, then clear **Preview only** to submit the two version changes for review. If Actions cannot create the PR, use the branch link in the summary. Locally, `pnpm version:dry-run` previews a patch without changing files. Use `pnpm version:patch`, `pnpm version:minor` or `pnpm version:major` on a branch to prepare a PR yourself.
 
-Merging a version increase triggers [Main CI](https://github.com/Jabelic-Works/i18n-at/actions/workflows/main-ci.yml). After CI passes, it requests a separate [Release](https://github.com/Jabelic-Works/i18n-at/actions/workflows/release.yml) run. Dependency updates with an unchanged core version skip this step. Check the **Release** run for the npm and GitHub links.
+Merging a version increase triggers [Main CI](https://github.com/Jabelic-Works/i18n-at/actions/workflows/main-ci.yml). After CI passes, it requests a separate [Release](https://github.com/Jabelic-Works/i18n-at/actions/workflows/release.yml) run. Dependency updates with an unchanged core version skip this step.
 
-The workflow type-checks, tests, builds and packs the package once. It publishes the validated tarball, checks the registry version, SHA-512 integrity and `latest`, then creates the tag and GitHub Release with generated notes. Leave tagging to the workflow.
+The workflow type-checks, tests, builds and packs the package once. Only `jabelic` can approve publication. In the **Release** run, check the version and source commit in the summary, then choose **Review deployments**, select **npm-production** and click **Approve and deploy**. This approval also applies to recovery runs. Dry runs skip publication and approval.
+
+After approval, the workflow publishes the validated tarball and waits up to five minutes for the registry version, SHA-512 integrity and `latest` to match. It then creates the tag and GitHub Release with an npm link and GitHub-generated release notes. Check the **Release** summary for both links.
 
 ## Preview and recovery
 
