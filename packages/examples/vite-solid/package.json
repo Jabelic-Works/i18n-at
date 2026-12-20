@@ -1,0 +1,23 @@
+{
+  "name": "vite-solid-example",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "check:async": "node test/async.mjs"
+  },
+  "dependencies": {
+    "@solidjs/web": "2.0.5",
+    "i18n-at": "workspace:*",
+    "solid-js": "2.0.5"
+  },
+  "devDependencies": {
+    "@solidjs/vite-plugin": "3.0.1",
+    "playwright-core": "1.66.0",
+    "typescript": "^7.0.2",
+    "vite": "8.3.8"
+  }
+}

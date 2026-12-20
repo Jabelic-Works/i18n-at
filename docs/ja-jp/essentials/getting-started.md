@@ -212,6 +212,8 @@ export function App() {
 
 ロケールは Provider ごとに独立します。SSR では `<I18nProvider initialLocale="ja">` のようにリクエストごとの初期値を渡せます。補間形式は `createI18n` の `interpolationFormat` で指定できます。
 
+[Solid 2 のサンプル](https://github.com/Jabelic-Works/i18n-at/blob/main/packages/examples/vite-solid/README.md) では、非同期の `createMemo` で選択した言語の地名を取得します。初回は `<Loading>` で翻訳済みの読み込みメッセージを表示します。言語の切り替え中は現在の挨拶を残し、`isPending` で読み込み中であることを伝えます。
+
 ## 主要機能
 
 ### 型安全性
