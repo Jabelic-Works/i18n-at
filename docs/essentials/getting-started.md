@@ -175,6 +175,39 @@ export default function Header() {
 
 **Important**: The `useI18n` and `useLocale` hooks require the `I18nClientProvider` to access the current locale. Without the provider, these hooks will not work.
 
+## Switch locales in Solid (optional)
+
+For Solid 1.9 or 2, use `i18n-at/solid` to create a provider and a hook typed to your messages. Call `m()` and `locale()` inside JSX to track locale changes.
+
+```tsx
+import { createI18n } from "i18n-at/solid";
+import { messages } from "./messages";
+
+const { I18nProvider, useI18n } = createI18n({ messages, locale: "en" });
+
+function Header() {
+  const { t, m, locale, setLocale } = useI18n();
+  return (
+    <header>
+      <h1>{t(m().home.title)}</h1>
+      <button onClick={() => setLocale(locale() === "en" ? "ja" : "en")}>
+        {locale()}
+      </button>
+    </header>
+  );
+}
+
+export function App() {
+  return (
+    <I18nProvider>
+      <Header />
+    </I18nProvider>
+  );
+}
+```
+
+Each provider owns its locale. Set `<I18nProvider initialLocale="ja">` to pick a starting language per request during SSR. Set `interpolationFormat` in `createI18n` to change the placeholder syntax.
+
 ## Key Features
 
 ### Type Safety

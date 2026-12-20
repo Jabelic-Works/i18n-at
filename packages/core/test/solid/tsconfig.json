@@ -1,0 +1,8 @@
+{
+  "compilerOptions": {
+    "composite": true,
+    "module": "Node16",
+    "strict": true
+  },
+  "include": ["i18n.mts", "i18n.cts"]
+}

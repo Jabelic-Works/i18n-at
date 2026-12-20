@@ -35,4 +35,10 @@ export default defineConfig([
     minify: false,
     banner: { js: '"use client";' },
   },
+  {
+    ...shared,
+    entry: { solid: "src/solid.ts" },
+    clean: false,
+    minify: true,
+  },
 ]);

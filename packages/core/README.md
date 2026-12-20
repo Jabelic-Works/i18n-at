@@ -112,6 +112,32 @@ function App() {
 }
 ```
 
+### Solid (optional)
+
+The `i18n-at/solid` adapter supports Solid 1.9 and 2. On earlier versions, use `getI18n` from `i18n-at` directly.
+
+Create a provider and a typed hook from the same messages. Read `m()` inside JSX to track locale changes. Each provider owns its own locale.
+
+```tsx
+import { createI18n } from "i18n-at/solid";
+import { messages } from "./messages";
+
+const { I18nProvider, useI18n } = createI18n({ messages, locale: "en" });
+
+function Greeting() {
+  const { t, m, setLocale } = useI18n();
+  return <button onClick={() => setLocale("ja")}>{t(m().welcome, { name: "Ada" })}</button>;
+}
+
+export function App() {
+  return (
+    <I18nProvider>
+      <Greeting />
+    </I18nProvider>
+  );
+}
+```
+
 ## Examples
 
 - [Vite + React](https://github.com/Jabelic-Works/i18n-at/blob/main/packages/examples/vite-react/README.md): client-rendered React with a language switcher
