@@ -88,3 +88,76 @@ it("respects the active delimiter when retrying an invalid match", () => {
   expect(() => double.t("{{{name}}}")).toThrow("name");
   expect(double.t("{{{name}}}", { name: "Ada" })).toBe("{Ada}");
 });
+
+it("leaves escaped intl openings alone and still finds real parameters", () => {
+  const { t, m } = getI18n(
+    {
+      en: {
+        help: "Use {{$variable}} for interpolation",
+        mixed: "{{$example}}: {$name} ({{{$name}}})",
+      },
+    },
+    "en",
+    "intl",
+  );
+  expect(t(m.help)).toBe("Use {{$variable}} for interpolation");
+  expect(t("mixed", { name: "Ada" })).toBe("{{$example}}: Ada ({{{$name}}})");
+  // @ts-expect-error Only the unescaped name is required.
+  expect(() => t("mixed")).toThrow("Missing interpolation parameter: name");
+  expect(t("{$} {{$outer: {$name}}}", { name: "Ada" })).toBe("{$} {{$outer: Ada}}");
+});
+
+it("excludes ECMAScript whitespace from placeholder names in every format", () => {
+  const legacy = getI18n(messages, "en");
+  const intl = getI18n(messages, "en", "intl");
+  const double = getI18n(messages, "en", "double");
+  const spaces = [
+    "\t",
+    "\n",
+    "\v",
+    "\f",
+    "\r",
+    " ",
+    "\u00a0",
+    "\u1680",
+    "\u2000",
+    "\u2001",
+    "\u2002",
+    "\u2003",
+    "\u2004",
+    "\u2005",
+    "\u2006",
+    "\u2007",
+    "\u2008",
+    "\u2009",
+    "\u200a",
+    "\u2028",
+    "\u2029",
+    "\u202f",
+    "\u205f",
+    "\u3000",
+    "\ufeff",
+  ] as const;
+  for (const space of spaces) {
+    const single = `{full${space}name}` as const;
+    const dollar = `{$full${space}name}` as const;
+    const doubled = `{{full${space}name}}` as const;
+    expect(legacy.t(single)).toBe(single);
+    expect(intl.t(dollar)).toBe(dollar);
+    expect(double.t(doubled)).toBe(doubled);
+  }
+  expect(intl.t("{$a\u00a0b} {$name}", { name: "Ada" })).toBe("{$a\u00a0b} Ada");
+  expect(legacy.t("{a\u200bb}", { "a\u200bb": "zero width space" })).toBe("zero width space");
+});
+
+it("keeps the first and last names across 100 repeated placeholders", () => {
+  const five = "Hello {name}! Hello {name}! Hello {name}! Hello {name}! Hello {name}! ";
+  const ten = `${five}${five}` as const;
+  const fifty = `${ten}${ten}${ten}${ten}${ten}` as const;
+  const { t } = getI18n({ en: { long: `{start}${fifty}${fifty}{end}` } }, "en");
+  expect(t("long", { start: "[", name: "Ada", end: "]" })).toBe(`[${"Hello Ada! ".repeat(100)}]`);
+  // @ts-expect-error The last parameter is still required.
+  expect(() => t("long", { start: "[", name: "Ada" })).toThrow(
+    "Missing interpolation parameter: end",
+  );
+});
