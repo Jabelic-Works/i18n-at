@@ -175,6 +175,39 @@ export default function Header() {
 
 **重要**: `useI18n`と`useLocale`フックは現在のロケールにアクセスするために`I18nClientProvider`が必要です。プロバイダーがないと、これらのフックは動作しません。
 
+## Solid でロケールを切り替える（任意）
+
+Solid 1.9 または 2 では、`i18n-at/solid` からメッセージの型を引き継ぐ Provider と `useI18n` を作成できます。ロケールの変更を反映するには JSX 内で `m()` と `locale()` を呼び出します。
+
+```tsx
+import { createI18n } from "i18n-at/solid";
+import { messages } from "./messages";
+
+const { I18nProvider, useI18n } = createI18n({ messages, locale: "en" });
+
+function Header() {
+  const { t, m, locale, setLocale } = useI18n();
+  return (
+    <header>
+      <h1>{t(m().home.title)}</h1>
+      <button onClick={() => setLocale(locale() === "en" ? "ja" : "en")}>
+        {locale()}
+      </button>
+    </header>
+  );
+}
+
+export function App() {
+  return (
+    <I18nProvider>
+      <Header />
+    </I18nProvider>
+  );
+}
+```
+
+ロケールは Provider ごとに独立します。SSR では `<I18nProvider initialLocale="ja">` のようにリクエストごとの初期値を渡せます。補間形式は `createI18n` の `interpolationFormat` で指定できます。
+
 ## 主要機能
 
 ### 型安全性
