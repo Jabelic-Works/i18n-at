@@ -73,7 +73,7 @@
   "devDependencies": {
     "@types/react": "^19.2.7",
     "@types/react-dom": "^19.2.3",
-    "@vitest/ui": "5.1.1",
+    "@vitest/ui": "5.1.2",
     "react": "19.2.7",
     "react-dom": "19.2.7",
     "solid-js": "2.0.5",
