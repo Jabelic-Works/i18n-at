@@ -81,7 +81,7 @@ export async function loadCheckoutMessages(locale: string) {
 // features/checkout/CheckoutForm.tsx
 ("use client");
 import { useState, useEffect } from "react";
-import { useI18n, useLocale } from "i18n-at";
+import { useI18n, useLocale } from "i18n-at/client";
 
 export function CheckoutForm() {
   const locale = useLocale();

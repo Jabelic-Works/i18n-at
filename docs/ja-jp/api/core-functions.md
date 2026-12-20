@@ -1,6 +1,19 @@
 # コア関数
 
-i18n-at でメッセージを定義・管理するためのコア関数群です。
+`i18n-at` からインポートできます。React や Next.js は不要です。
+
+## getI18n
+
+`getI18n(messages, locale, interpolationFormat?)` は、選択したロケールのメッセージ `m` と翻訳関数 `t` を返します。
+`t` は文字列をドット区切りのパスとして検索し、見つからない場合は入力文字列をそのまま補間に使います。既定の形式は `legacy`（`{name}`）です。
+
+```ts
+import { defineMessages, getI18n } from "i18n-at";
+
+const { messages } = defineMessages({ en: { hello: "Hello, {name}!" } });
+const { t, m } = getI18n(messages, "en");
+t(m.hello, { name: "Ada" }); // "Hello, Ada!"
+```
 
 ## defineMessages
 
@@ -9,12 +22,9 @@ i18n-at でメッセージを定義・管理するためのコア関数群です
 ### 構文
 
 ```typescript
-function defineMessages<T extends Messages>(
-  messages: T
-): {
-  messages: T;
-  at: <K extends keyof T>(locale: K, messages: T) => T[K];
-};
+function defineMessages<const T extends MessageNode, const L extends string>(
+  messages: Messages<T, L>
+): { messages: Messages<T, L> };
 ```
 
 ### パラメータ
@@ -26,27 +36,26 @@ function defineMessages<T extends Messages>(
 以下を含むオブジェクト：
 
 - `messages`: 完全な型情報を持つ元のメッセージオブジェクト
-- `at`: 特定のロケールのメッセージを抽出する関数
 
 ### 例
 
 ```typescript
-import { defineMessages } from "i18n-at";
+import { at, defineMessages } from "i18n-at";
 
-const { messages, at } = defineMessages({
+const { messages } = defineMessages({
   en: {
-    greeting: "Hello, {$name}!",
+    greeting: "Hello, {name}!",
     farewell: "Goodbye!",
   },
   ja: {
-    greeting: "こんにちは、{$name}さん！",
+    greeting: "こんにちは、{name}さん！",
     farewell: "さようなら！",
   },
 });
 
 // 特定のロケールのメッセージを抽出
-const enMessages = at("en", messages); // { greeting: "Hello, {$name}!", farewell: "Goodbye!" }
-const jaMessages = at("ja", messages); // { greeting: "こんにちは、{$name}さん！", farewell: "さようなら！" }
+const enMessages = at("en", messages); // { greeting: "Hello, {name}!", farewell: "Goodbye!" }
+const jaMessages = at("ja", messages); // { greeting: "こんにちは、{name}さん！", farewell: "さようなら！" }
 ```
 
 ### 型安全性

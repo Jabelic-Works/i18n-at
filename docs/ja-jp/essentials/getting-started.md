@@ -1,6 +1,6 @@
 # スタートガイド
 
-このガイドでは、Next.js アプリケーションで i18n-at をセットアップする方法を説明します。
+まずは JavaScript または TypeScript だけで翻訳してみましょう。
 
 ## 基本セットアップ
 
@@ -28,18 +28,54 @@ export const { messages } = defineMessages({
 });
 ```
 
-### 2. Server Components で使用
+### 2. 翻訳する
+
+```ts
+import { getI18n } from "i18n-at";
+import { messages } from "./messages";
+
+const { t, m } = getI18n(messages, "ja");
+t(m.home.title); // "i18n-atへようこそ"
+```
+
+ロケールを切り替えるときは、新しいロケールで `getI18n` を呼びます。各呼び出しは独立しているため、リクエストごとに異なる言語を使えます。
+
+## Vue でロケールを切り替える（任意）
+
+Vue では、翻訳結果を `computed` で定義すると、`locale` が変わるたびに表示が更新されます。
+
+```ts
+import { computed, ref } from "vue";
+import { getI18n } from "i18n-at";
+import { messages } from "./messages";
+
+const locale = ref<keyof typeof messages>("en");
+const title = computed(() => {
+  const { t, m } = getI18n(messages, locale.value);
+  return t(m.home.title);
+});
+
+title.value; // "Welcome to i18n-at"
+locale.value = "ja";
+title.value; // "i18n-atへようこそ"
+```
+
+## React と Next.js での利用（任意）
+
+### Server Components で使用
 
 ```typescript
 // app/[locale]/page.tsx
 import { getI18n } from "i18n-at";
 import { messages } from "@/messages";
 
-export default function HomePage({
-  params: { locale },
+export default async function HomePage({
+  params,
 }: {
-  params: { locale: string };
+  params: Promise<{ locale: string }>;
 }) {
+  const { locale } = await params;
+  if (locale !== "en" && locale !== "ja") return null;
   const { t, m } = getI18n(messages, locale);
 
   return (
@@ -51,21 +87,23 @@ export default function HomePage({
 }
 ```
 
-### 3. Client Components 用のプロバイダーを設定
+### Client Components 用のプロバイダーを設定
 
 `useI18n`や`useLocale`フックを使った Client Components を使用する予定の場合、ロケールプロバイダーを設定する必要があります：
 
 ```typescript
-// app/layout.tsx
-import { I18nClientProvider } from "i18n-at";
+// app/[locale]/layout.tsx
+import { I18nClientProvider } from "i18n-at/client";
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
-  params: { locale },
+  params,
 }: {
   children: React.ReactNode;
-  params: { locale: string };
+  params: Promise<{ locale: string }>;
 }) {
+  const { locale } = await params;
+  if (locale !== "en" && locale !== "ja") return null;
   return (
     <html lang={locale}>
       <body>
@@ -76,14 +114,14 @@ export default function RootLayout({
 }
 ```
 
-### 4. Client Components で使用
+### Client Components で使用
 
-Client Components では、ステップ 3 で`I18nClientProvider`を設定していることを確認してください：
+Client Components では、上の例のように`I18nClientProvider`を設定していることを確認してください：
 
 ```typescript
 // components/Header.tsx
 "use client";
-import { useI18n } from "i18n-at";
+import { useI18n } from "i18n-at/client";
 import { messages } from "@/messages";
 
 export default function Header() {

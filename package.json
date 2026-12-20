@@ -2,7 +2,7 @@
   "name": "i18n-at-monorepo",
   "version": "0.3.2",
   "private": true,
-  "description": "Type-safe internationalization toolkit for React with IDE code jumping support",
+  "description": "Framework-agnostic internationalization with typed messages, IDE navigation and optional React hooks",
   "scripts": {
     "build": "pnpm -r build",
     "dev": "pnpm -r dev",

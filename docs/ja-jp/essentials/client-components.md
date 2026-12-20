@@ -6,7 +6,7 @@
 
 ```typescript
 "use client";
-import { useI18n } from "i18n-at";
+import { useI18n } from "i18n-at/client";
 import { messages } from "@/messages";
 
 export default function InteractiveComponent() {
@@ -26,7 +26,7 @@ message 情報は import useI18n フックに引数として渡します。
 
 ```typescript
 "use client";
-import { useI18n, useLocale } from "i18n-at";
+import { useI18n, useLocale } from "i18n-at/client";
 import { messages } from "@/messages";
 
 export default function LocaleDisplay() {
@@ -57,7 +57,7 @@ export const { messages: authMessages } = defineMessages({
 
 // features/auth/LoginButton.tsx
 ("use client");
-import { useI18n } from "i18n-at";
+import { useI18n } from "i18n-at/client";
 import { authMessages } from "./messages";
 
 export default function LoginButton() {
