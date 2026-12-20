@@ -1,6 +1,6 @@
 {
   "name": "i18n-at",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "Framework-agnostic internationalization with typed messages, IDE navigation and optional framework adapters",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
