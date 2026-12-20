@@ -46,6 +46,32 @@ it("requires the matching plugin", () => {
   expect(() => createSSRApp({}).use(other).runWithContext(i18n.useI18n)).toThrow("app.use");
 });
 
+it("requires legacy parameters when a forwarded format can be undefined", () => {
+  function translate(format?: "none") {
+    const plugin = createI18n({ messages, locale: "en", interpolationFormat: format });
+    return createSSRApp({}).use(plugin).runWithContext(plugin.useI18n).t;
+  }
+
+  const t = translate();
+  // @ts-expect-error An omitted format defaults to legacy interpolation.
+  expect(() => t("home.welcome")).toThrow("Missing interpolation parameter: name");
+  expect(t("home.welcome", { name: "Ada" })).toBe("Hello, Ada!");
+  expect(translate("none")("home.welcome", { name: "Ada" })).toBe("Hello, {name}!");
+});
+
+it("allows literal placeholders when interpolation is always disabled", () => {
+  const plugin = createI18n({ messages, locale: "en", interpolationFormat: "none" });
+  const { t } = createSSRApp({}).use(plugin).runWithContext(plugin.useI18n);
+  expect(t("home.welcome")).toBe("Hello, {name}!");
+});
+
+it("defaults to legacy when the message type is explicit", () => {
+  const catalog = { en: { help: "Use {$name}" } } as const;
+  const plugin = createI18n<typeof catalog>({ messages: catalog, locale: "en" });
+  const { t } = createSSRApp({}).use(plugin).runWithContext(plugin.useI18n);
+  expect(t("help")).toBe("Use {$name}");
+});
+
 it("retains locale and interpolation types and reports missing values at runtime", () => {
   const { t, m, locale } = createSSRApp({}).use(i18n).runWithContext(i18n.useI18n);
   expectTypeOf(locale.value).toEqualTypeOf<"en" | "ja">();
@@ -61,4 +87,6 @@ it("retains locale and interpolation types and reports missing values at runtime
   );
   // @ts-expect-error Only locales present in the catalog can be selected.
   createI18n({ messages, locale: "fr" });
+  // @ts-expect-error A misspelled setting would silently select legacy interpolation.
+  createI18n({ messages, locale: "en", interplationFormat: "none" });
 });

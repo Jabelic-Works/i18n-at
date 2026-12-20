@@ -41,7 +41,9 @@ Call `getI18n` again when the locale changes. `i18n-at/server` exports the same 
 
 ### Vue (optional)
 
-Install the plugin once per Vue 3.5 app. Export the composable from your own module so it keeps the message and locale types.
+The `i18n-at/vue` plugin requires Vue 3.5 or later. On earlier versions, use `getI18n` from `i18n-at` directly.
+
+Install the plugin once per app. Export the composable from your own module so it keeps the message and locale types.
 
 ```ts
 // i18n.ts
