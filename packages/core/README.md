@@ -39,6 +39,18 @@ TypeScript suggests and requires `name` for this message. Both `t(m.welcome)` an
 
 Call `getI18n` again when the locale changes. `i18n-at/server` exports the same functions.
 
+### ICU MessageFormat 1
+
+Import the optional formatter for [plural and select expressions](https://i18n-at-docs.jabelic.workers.dev/essentials/message-format-syntax#icu-messageformat-1). Versions through 0.5.0 do not include this entry point.
+
+```ts
+import { getI18n } from "i18n-at";
+import { icu } from "i18n-at/icu";
+
+const { t, m } = getI18n({ en: { files: "{n, plural, one {# file} other {# files}}" } }, "en", icu);
+t(m.files, { n: 2 }); // "2 files"
+```
+
 ### Vue (optional)
 
 The `i18n-at/vue` plugin requires Vue 3.5 or later. On earlier versions, use `getI18n` from `i18n-at` directly.

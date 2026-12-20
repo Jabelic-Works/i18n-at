@@ -1,3 +1,4 @@
+import type { icu } from "./icu";
 import type { InterpolationFormat, ResolvedFormat } from "./config";
 import { at } from "./define-messages";
 import type { MessageNode, Messages, TranslateFn } from "./types";
@@ -30,6 +31,11 @@ export function getI18n<const M extends Messages, L extends keyof M = keyof M>(
   locale: L,
   interpolationFormat: "none",
 ): Translator<M[L], "none">;
+export function getI18n<const M extends Messages, L extends keyof M = keyof M>(
+  messages: M,
+  locale: L,
+  interpolationFormat: typeof icu,
+): Translator<M[L], typeof icu>;
 export function getI18n<
   const M extends Messages,
   L extends keyof M = keyof M,
@@ -44,6 +50,9 @@ export function getI18n<M extends Messages, L extends keyof M>(
   const t = (key: string, params?: Record<string, string | number>) => {
     const messageKey = String(key);
     const text = getValueFromPath(messages[locale], messageKey) ?? messageKey;
+    if (typeof interpolationFormat === "object") {
+      return interpolationFormat.format(text, String(locale), params);
+    }
     return interpolateMessage(text, params, interpolationFormat);
   };
 

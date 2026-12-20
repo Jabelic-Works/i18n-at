@@ -1,3 +1,4 @@
+import { icu } from "./icu";
 import { createComponent, createRoot, flatten } from "solid-js";
 import { expect, expectTypeOf, it } from "vitest";
 import { defineMessages } from "./define-messages";
@@ -59,11 +60,12 @@ it("requires the matching provider", () => {
   expect(() => render(() => other.useI18n().locale())).toThrow("I18nProvider");
 });
 
+function setupWithOptionalFormat(format?: "none") {
+  return createI18n({ messages, locale: "en", interpolationFormat: format });
+}
+
 it("requires legacy parameters when a forwarded format can be undefined", () => {
-  function setup(format?: "none") {
-    return createI18n({ messages, locale: "en", interpolationFormat: format });
-  }
-  const provider = setup();
+  const provider = setupWithOptionalFormat();
   const result = render(() => {
     const { t } = provider.useI18n();
     // @ts-expect-error The format can default to legacy.
@@ -98,4 +100,19 @@ it("retains locale and interpolation types and reports missing values at runtime
   });
   // @ts-expect-error Only locales present in the catalog can be selected.
   createI18n({ messages, locale: "fr" });
+});
+
+it("uses the Solid provider locale for ICU messages", () => {
+  const items = "{n, plural, one {one} other {many}}";
+  const solid = createI18n({
+    messages: { en: { items }, ja: { items } },
+    locale: "en",
+    interpolationFormat: icu,
+  });
+  const label = () => {
+    const { t, m } = solid.useI18n();
+    return t(m().items, { n: 1 });
+  };
+  expect(render(label, solid.I18nProvider)).toBe("one");
+  expect(render(label, solid.I18nProvider, "ja")).toBe("many");
 });

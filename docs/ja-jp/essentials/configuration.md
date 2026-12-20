@@ -77,6 +77,7 @@ export const i18nConfig = defineI18nConfig({
 - `"intl"`: `{$name}`
 - `"double"`: `{{name}}`
 - `"none"`: 補間なし
+- `i18n-at/icu` の [`icu`](./message-format-syntax#icu-messageformat-1) で複数形と文字列による分岐を有効にします。
 
 ### 生成されるプロパティ
 
