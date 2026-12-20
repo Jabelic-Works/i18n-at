@@ -66,7 +66,7 @@ jobs:
             grep -q '^"use client";' "$file"
           done
 
-      - name: Verify a standalone installation without React
+      - name: Verify a standalone installation without frameworks
         working-directory: packages/core
         run: |
           consumer=$(mktemp -d)
@@ -76,6 +76,8 @@ jobs:
           cd "$consumer"
           echo '{}' > package.json
           npm install --offline --ignore-scripts --no-audit --no-fund ./i18n-at-*.tgz
+          test ! -d node_modules/vue
+          for ext in js cjs d.ts d.cts; do test -f "node_modules/i18n-at/dist/vue.$ext"; done
           test ! -d node_modules/react
           # Node16 resolution distinguishes .d.cts from .d.ts.
           cp standalone.mts standalone.cts
