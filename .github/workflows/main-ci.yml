@@ -97,13 +97,36 @@ jobs:
   integration-test:
     runs-on: ubuntu-latest
     needs: [check-changes, core-ci, docs-ci, examples-ci]
-    if: >-
-      !cancelled() && needs.check-changes.result == 'success' &&
-      !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled')
+    # A skipped required check can allow a merge even if a dependency failed.
+    if: always()
 
     steps:
       - name: Verify required CI jobs completed
-        run: echo "All required CI jobs completed successfully."
+        env:
+          CHANGES_RESULT: ${{ needs.check-changes.result }}
+          CORE_RESULT: ${{ needs.core-ci.result }}
+          DOCS_RESULT: ${{ needs.docs-ci.result }}
+          EXAMPLES_RESULT: ${{ needs.examples-ci.result }}
+          CORE_CHANGED: ${{ needs.check-changes.outputs.core-changed }}
+          DOCS_CHANGED: ${{ needs.check-changes.outputs.docs-changed }}
+          EXAMPLES_CHANGED: ${{ needs.check-changes.outputs.examples-changed }}
+        shell: bash
+        run: |
+          verify() {
+            local job=$1 result=$2 changed=$3
+            if [[ "$result" == success ]]; then
+              return 0
+            fi
+            if [[ "$result" == skipped && "$changed" == false && "$GITHUB_EVENT_NAME" != workflow_dispatch ]]; then
+              return 0
+            fi
+            echo "::error::$job finished with result '$result'."
+            exit 1
+          }
+          verify check-changes "$CHANGES_RESULT" true
+          verify core-ci "$CORE_RESULT" "$CORE_CHANGED"
+          verify docs-ci "$DOCS_RESULT" "$DOCS_CHANGED"
+          verify examples-ci "$EXAMPLES_RESULT" "$EXAMPLES_CHANGED"
 
   deploy-docs:
     needs: [docs-ci, integration-test]

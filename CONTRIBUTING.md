@@ -88,6 +88,12 @@ curl -I 'https://PREVIEW_HOST/ja-jp/api/core-functions?source=docs'
 
 To restore the prior Pages deployment, run `pnpm exec cf pages deployments rollback DEPLOYMENT_ID --project-name i18n-at-docs`. Clients may cache a permanent redirect. Keep Workers serving a healthy version during recovery.
 
+# Pull request checks
+
+In the [main ruleset](https://github.com/Jabelic-Works/i18n-at/rules/7569557), enable **Require status checks to pass before merging**, select `integration-test` from GitHub Actions, and enable **Require branches to be up to date before merging**. This is a repository setting and must be enabled separately from the workflow.
+
+[Main CI](https://github.com/Jabelic-Works/i18n-at/actions/workflows/main-ci.yml) runs `integration-test` on every PR. It requires successful change detection and all applicable jobs to pass. When another PR lands, update the branch and wait for a fresh result. Two dependency updates can each pass in isolation and still introduce duplicate keys when their lockfile changes are combined.
+
 # Releasing i18n-at
 
 Only `packages/core` is published. [npm](https://www.npmjs.com/package/i18n-at) records the public version. A green Main CI run alone does not confirm publication.

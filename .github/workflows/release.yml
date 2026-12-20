@@ -38,6 +38,13 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      - name: Check the requested version before installing dependencies
+        run: |
+          current=$(jq -er '.version' packages/core/package.json)
+          if [[ "$VERSION" != "$current" ]]; then
+            echo "::error::This main commit has i18n-at@$current. To release a new version, run Prepare release PR and merge the version change first."
+            exit 1
+          fi
       - uses: pnpm/action-setup@v6
         with:
           version: 10.12.4
