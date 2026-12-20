@@ -32,7 +32,8 @@
     "build": "tsdown",
     "dev": "tsdown --watch",
     "test": "vitest",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "typecheck:vue": "vize check --tsconfig test/vue/tsconfig.json"
   },
   "files": [
     "dist",
@@ -69,6 +70,7 @@
     "tsdown": "^0.23.0",
     "typescript": "^7.0.2",
     "vitest": "5.1.1",
+    "vize": "0.921.0",
     "vue": "^3.5.21"
   },
   "repository": {

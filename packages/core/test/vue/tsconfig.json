@@ -1,0 +1,14 @@
+{
+  "compilerOptions": {
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "paths": {
+      "i18n-at": ["../../dist/index.d.ts"],
+      "i18n-at/vue": ["../../dist/vue.d.ts"]
+    },
+    "strict": true,
+    "skipLibCheck": true,
+    "noEmit": true
+  },
+  "files": ["i18n.ts", "Greeting.vue"]
+}

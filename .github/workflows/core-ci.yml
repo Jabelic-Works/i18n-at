@@ -57,6 +57,10 @@ jobs:
         working-directory: packages/core
         run: pnpm run build
 
+      - name: Check Vue template types against the built package
+        working-directory: packages/core
+        run: pnpm run typecheck:vue
+
       - name: Check package exports
         working-directory: packages/core
         run: |
