@@ -52,6 +52,29 @@ jobs:
           test -d .next
           test -f .next/BUILD_ID
 
+  nuxt-app:
+    runs-on: ubuntu-latest
+    env:
+      NUXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 10.12.4
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: mise.toml
+
+      - run: pnpm install --frozen-lockfile --filter nuxt-app...
+      - run: pnpm --filter i18n-at build
+      - run: pnpm --filter nuxt-app typecheck
+      - run: pnpm --filter nuxt-app build
+      - run: pnpm --filter nuxt-app check:ssr
+
   vite-react:
     runs-on: ubuntu-latest
 

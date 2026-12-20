@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 210" fill="none">
+  <circle cx="620" cy="73" r="50" fill="#ff9369"/>
+  <path d="M50 72h160m340-18h97m22 0h73M310 106h130" stroke="#fff8dc" stroke-width="6" stroke-linecap="round"/>
+  <path fill="#78bdb2" d="M0 136l103-48 73 18 98-25 83 26 116-36 232 46 95-31v124H0z"/>
+  <path fill="#368c89" d="M214 164L464 40l45-3 170 117z"/>
+  <path fill="#fffbe8" d="M369 87l95-47 45-3 88 60-67-22 5 15-44-29-25 30 2-18-49 28 19-26z"/>
+  <path fill="#176b67" d="M0 94l128 30 99-13 148 48 125-19 107-28 56 13 137-30v115H0z"/>
+  <path fill="#97d9ca" d="M0 150h800v60H0z"/>
+  <path stroke="#ebf5d5" stroke-width="3" stroke-linecap="round" d="M120 162h160m44 0h36m119 10h160m-309 19h135m100-2h78"/>
+  <path fill="#114d48" d="M0 124l145 32 94 33 99 21H0zm800 18-90 24-60 29-172 15h322z"/>
+  <path id="pine" fill="#114d48" d="M46 77l-15 35h8l-18 27h9l-15 26h62l-15-26h9l-18-27h8z"/>
+  <use href="#pine" transform="translate(58 54) scale(.72)"/>
+  <use href="#pine" transform="translate(105 99) scale(.48)"/>
+  <use href="#pine" transform="translate(746 41) scale(.82)"/>
+  <use href="#pine" transform="translate(704 95) scale(.55)"/>
+  <path stroke="#164e48" stroke-width="2" stroke-linecap="round" d="M242 44q9 0 13 7 4-7 13-7m16-19q7 0 10 5 3-5 10-5m-86 2q6 0 8 4 3-4 8-4"/>
+</svg>

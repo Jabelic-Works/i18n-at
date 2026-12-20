@@ -54,6 +54,7 @@ jobs:
               - 'packages/examples/**'
               - '.github/workflows/examples-ci.yml'
               - '.github/workflows/main-ci.yml'
+              - 'mise.toml'
               - 'package.json'
               - 'pnpm-lock.yaml'
               - 'pnpm-workspace.yaml'
