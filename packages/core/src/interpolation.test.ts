@@ -56,3 +56,35 @@ it("validates dynamic paths at runtime", () => {
   expect(() => t(path)).toThrow("Missing interpolation parameter: name");
   expect(t(path, { name: "Ada" })).toBe("Adaさん、ようこそ！");
 });
+
+it("finds required parameters inside literal braces for values and dotted paths", () => {
+  const { t, m } = getI18n(
+    {
+      en: { json: { user: '{"user":"{name}"}', mixed: '{"user":"{name}"} ({count})' } },
+    },
+    "en",
+  );
+
+  type Params = Parameters<typeof t<"json.mixed">>[1];
+  expectTypeOf<keyof Params>().toEqualTypeOf<"name" | "count">();
+  expect(t(m.json.user, { name: "Ada" })).toBe('{"user":"Ada"}');
+  expect(t("json.mixed", { name: "Ada", count: 2 })).toBe('{"user":"Ada"} (2)');
+  // @ts-expect-error The outer braces must not hide name.
+  expect(() => t(m.json.user)).toThrow("Missing interpolation parameter: name");
+  // @ts-expect-error A dotted path must require name too.
+  expect(() => t("json.user")).toThrow("Missing interpolation parameter: name");
+  // @ts-expect-error A later placeholder must not mask the nested one.
+  expect(() => t("json.mixed", { count: 2 })).toThrow("Missing interpolation parameter: name");
+});
+
+it("respects the active delimiter when retrying an invalid match", () => {
+  const { t } = getI18n(messages, "en");
+  expect(t("{{name}} {$name}")).toBe("{{name}} {$name}");
+  const intl = getI18n(messages, "en", "intl");
+  // @ts-expect-error The inner intl placeholder requires name.
+  expect(() => intl.t("{$outer: {$name}}")).toThrow("name");
+  const double = getI18n(messages, "en", "double");
+  // @ts-expect-error The valid double opening overlaps the rejected opening.
+  expect(() => double.t("{{{name}}}")).toThrow("name");
+  expect(double.t("{{{name}}}", { name: "Ada" })).toBe("{Ada}");
+});

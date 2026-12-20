@@ -38,13 +38,31 @@ type MessageText<
 
 type InvalidNameChar = "{" | "}" | " " | "\t" | "\n" | "\r";
 
+// Legacy ignores any "{" immediately preceded by another "{". Double
+// delimiters can overlap, so retry from the second brace of a rejected "{{".
+type AfterRejectedOpen<
+  Open extends string,
+  Tail extends string,
+> = Open extends "{{"
+  ? `{${Tail}`
+  : Open extends "{"
+    ? Tail extends `{${infer Rest}`
+      ? AfterRejectedOpen<Open, Rest>
+      : Tail
+    : Tail;
+
 type PlaceholderNames<
   Text extends string,
   Open extends string,
   Close extends string,
 > = Text extends `${string}${Open}${infer Name}${Close}${infer Rest}`
-  ? | (Name extends "" | `${string}${InvalidNameChar}${string}` ? never : Name)
-    | PlaceholderNames<Rest, Open, Close>
+  ? Name extends "" | `${string}${InvalidNameChar}${string}`
+    ? PlaceholderNames<
+        AfterRejectedOpen<Open, `${Name}${Close}${Rest}`>,
+        Open,
+        Close
+      >
+    : Name | PlaceholderNames<Rest, Open, Close>
   : never;
 
 type InterpolationKeys<
