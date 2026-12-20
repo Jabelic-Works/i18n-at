@@ -1,4 +1,5 @@
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
+import { cached } from "./icu-cache";
 import { icu } from "./icu";
 
 const items = "{count, plural, =0 {No items} one {# item} other {# items}}";
@@ -86,4 +87,32 @@ it("checks only selected arguments at runtime and rejects inherited or invalid v
 it("rejects excessive nesting before evaluating the pattern", () => {
   const pattern = "{n,plural,other {".repeat(65) + "#" + "}}".repeat(65);
   expect(() => t(pattern, { n: 2 })).toThrow(SyntaxError);
+});
+
+it("evicts only the least recently used entry after a successful miss", () => {
+  const get = cached(2, (key) => {
+    if (key === "invalid") throw new SyntaxError();
+    return { key };
+  });
+  const a = get("a");
+  const b = get("b");
+  expect(() => get("invalid")).toThrow(SyntaxError);
+  expect(get("b")).toBe(b);
+  expect(get("a")).toBe(a);
+  const c = get("c");
+  expect(get("a")).toBe(a);
+  expect(get("c")).toBe(c);
+  expect(get("b")).not.toBe(b);
+});
+
+it("skips plain text without losing ICU escapes or syntax errors", () => {
+  const rules = vi.spyOn(Intl, "PluralRules");
+  try {
+    expect(icu.format("Don't forget #1", "fr-CA")).toBe("Don't forget #1");
+    expect(rules).not.toHaveBeenCalled();
+  } finally {
+    rules.mockRestore();
+  }
+  expect(t("It''s a test")).toBe("It's a test");
+  expect(() => t("stray }")).toThrow(SyntaxError);
 });

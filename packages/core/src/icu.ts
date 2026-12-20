@@ -1,3 +1,5 @@
+import { cached } from "./icu-cache";
+
 type Params = Record<string, string | number>;
 type Context = {
   params: Params;
@@ -140,20 +142,7 @@ function compile(pattern: string): Render {
   return message(0, false);
 }
 
-// Keep repeated renders cheap without retaining parameter values or an unbounded
-// number of dynamic messages across server requests.
-function cached<T>(limit: number, create: (key: string) => T) {
-  const values = new Map<string, T>();
-  return (key: string) => {
-    const hit = values.get(key);
-    if (hit !== undefined) return hit;
-    const result = create(key);
-    if (values.size >= limit) values.clear();
-    values.set(key, result);
-    return result;
-  };
-}
-
+// Cache compiled patterns and locale data separately, never request parameters.
 const patternFor = cached(256, compile);
 const formatsFor = cached(16, (locale) => ({
   numbers: new Intl.NumberFormat(locale),
@@ -164,6 +153,8 @@ const formatsFor = cached(16, (locale) => ({
 export const icu = {
   kind: "icu",
   format(text: string, locale: string, params: Params = {}) {
+    // Braces can start arguments or syntax errors. Doubled apostrophes need decoding.
+    if (!/[{}]|''/.test(text)) return text;
     // Avoid holding unusually large, one-off patterns in the shared cache.
     const render = text.length > 4096 ? compile(text) : patternFor(text);
     return render({ ...formatsFor(locale), params });
