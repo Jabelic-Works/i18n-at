@@ -21,7 +21,7 @@ const { messages } = defineMessages({
 
 ### Brace Escaping
 
-When you need to display actual brace characters in your output, double the braces:
+Use `"none"` to display a message such as `Use {$variable} for interpolation` verbatim. In `"legacy"` and `"intl"`, doubling the braces prevents interpolation and keeps both pairs of braces in the output. For example, the English `syntaxHelp` message below displays `Use {{$variable}} for interpolation`.
 
 ```typescript
 const { messages } = defineMessages({
@@ -77,4 +77,4 @@ In React, use `useI18n(messages, icu)` inside the locale provider. In Vue or Sol
 
 For literal messages and known paths, TypeScript requires the keys from all possible branches. Use finite numbers for plurals, strings for selectors and either for simple arguments. At runtime only selected branches read values. A missing key throws `Missing interpolation parameter: key`. Invalid values throw `TypeError`. Malformed or unsupported patterns throw `SyntaxError` even in unused branches. Nesting is limited to 64 choices.
 
-Migrate one catalog at a time. Keep `legacy` (the default), `intl`, `double` or `none` for existing translators. Convert `{$name}` and `{{name}}` to `{name}` and quote literal braces before enabling ICU. This [MessageFormat 1 subset](https://unicode-org.github.io/icu/userguide/format_parse/messages/) excludes `selectordinal`, `choice`, explicit number, date and time styles, skeletons and MessageFormat 2.
+Migrate one catalog at a time. Keep `legacy` (the default), `intl`, `double` or `none` for existing translators. Convert `{$name}` and <code v-pre>{{name}}</code> to `{name}` and quote literal braces before enabling ICU. This [MessageFormat 1 subset](https://unicode-org.github.io/icu/userguide/format_parse/messages/) excludes `selectordinal`, `choice`, explicit number, date and time styles, skeletons and MessageFormat 2.
