@@ -1,6 +1,12 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it } from "vitest";
-import { defineMessages, I18nClientProvider, useI18n, useLocale } from "./client-only";
+import {
+  defineMessages,
+  I18nClientProvider,
+  type Messages,
+  useI18n,
+  useLocale,
+} from "./client-only";
 
 const { messages } = defineMessages({
   en: { welcome: "Hello, {$name}!" },
@@ -25,4 +31,86 @@ it("requires a locale provider for React hooks", () => {
   expect(() => renderToStaticMarkup(<Greeting />)).toThrow(
     "useLocale must be used inside I18nClientProvider",
   );
+});
+
+function MissingName() {
+  const { t, m } = useI18n(messages, "intl");
+  // @ts-expect-error Every translation requires name.
+  return <span>{t(m.welcome)}</span>;
+}
+
+it("requires the hook's interpolation parameters across locales", () => {
+  expect(() =>
+    renderToStaticMarkup(
+      <I18nClientProvider locale="en">
+        <MissingName />
+      </I18nClientProvider>,
+    ),
+  ).toThrow("Missing interpolation parameter: name");
+});
+
+function ExplicitGreeting() {
+  const { t } = useI18n<typeof messages>(messages, "intl");
+  return <span>{t("{$name} {literal}", { name: "Ada" })}</span>;
+}
+
+it("preserves intl interpolation when the message type is explicit", () => {
+  expect(
+    renderToStaticMarkup(
+      <I18nClientProvider locale="en">
+        <ExplicitGreeting />
+      </I18nClientProvider>,
+    ),
+  ).toBe("<span>Ada {literal}</span>");
+});
+
+const { messages: greetings } = defineMessages({
+  en: { greeting: "Welcome" },
+  ja: { greeting: "Hi {name}" },
+});
+
+function OptionalFormat({ format }: { format?: "none" }) {
+  const { t, m } = useI18n(greetings, format);
+  // @ts-expect-error The provider may select Japanese and the format may default to legacy.
+  return <span>{t(m.greeting)}</span>;
+}
+
+it("checks the default format across locales when the hook receives an optional format", () => {
+  expect(() =>
+    renderToStaticMarkup(
+      <I18nClientProvider locale="ja">
+        <OptionalFormat />
+      </I18nClientProvider>,
+    ),
+  ).toThrow("Missing interpolation parameter: name");
+  expect(
+    renderToStaticMarkup(
+      <I18nClientProvider locale="ja">
+        <OptionalFormat format="none" />
+      </I18nClientProvider>,
+    ),
+  ).toBe("<span>Hi {name}</span>");
+});
+
+function TranslatedText<T extends Messages>({
+  catalog,
+  path,
+  params,
+}: {
+  catalog: T;
+  path: (m: T[keyof T]) => string;
+  params?: Record<string, string | number>;
+}) {
+  const { t, m } = useI18n(catalog, "intl");
+  return <span>{t(path(m), params)}</span>;
+}
+
+it("allows generic components to forward a dynamic path and optional params", () => {
+  expect(
+    renderToStaticMarkup(
+      <I18nClientProvider locale="en">
+        <TranslatedText catalog={messages} path={(m) => m.welcome} params={{ name: "Ada" }} />
+      </I18nClientProvider>,
+    ),
+  ).toBe("<span>Hello, Ada!</span>");
 });

@@ -1,12 +1,116 @@
 import { describe, expect, expectTypeOf, it } from "vitest";
-import { defineMessages, getI18n } from "./index";
+import { defineMessages, getI18n, type MessageNode, type Messages } from "./index";
 
 const { messages } = defineMessages({
   en: { home: { welcome: "Hello, {name}!" } },
   ja: { home: { welcome: "{name}さん、こんにちは！" } },
 });
 
+function translate<T extends Messages<MessageNode>>(
+  catalog: T,
+  path: string,
+  params?: Record<string, string | number>,
+) {
+  const { t } = getI18n(catalog, "en");
+  return params ? t(path, params) : t(path);
+}
+
+function translator(format?: "none") {
+  return getI18n(messages, "en", format);
+}
+
 describe("getI18n", () => {
+  it("requires only the selected locale's parameters for values and paths", () => {
+    const { messages: greetings } = defineMessages({
+      en: { greeting: "Welcome" },
+      ja: { greeting: "{name}さん、こんにちは！" },
+    });
+    const en = getI18n(greetings, "en");
+    const ja = getI18n(greetings, "ja");
+
+    expectTypeOf(en.m.greeting).toEqualTypeOf<"Welcome">();
+    expect(en.t(en.m.greeting)).toBe("Welcome");
+    expect(en.t("greeting")).toBe("Welcome");
+    expect(ja.t(ja.m.greeting, { name: "Ada" })).toBe("Adaさん、こんにちは！");
+    // @ts-expect-error Japanese requires name even though English doesn't.
+    expect(() => ja.t("greeting")).toThrow("Missing interpolation parameter: name");
+    // @ts-expect-error The message value also requires name.
+    expect(() => ja.t(ja.m.greeting)).toThrow("Missing interpolation parameter: name");
+  });
+
+  it("resolves numeric properties at any depth without coercing other strings", () => {
+    const { t } = getI18n(
+      { en: { errors: { 404: "Missing {page}", 500: { retry: "Wait {seconds}" } } } },
+      "en",
+    );
+    expect(t("errors.404", { page: "home" })).toBe("Missing home");
+    expect(t("errors.500.retry", { seconds: 5 })).toBe("Wait 5");
+    expect(t("errors.0404")).toBe("errors.0404");
+    // @ts-expect-error A numeric leaf requires page.
+    expect(() => t("errors.404")).toThrow("Missing interpolation parameter: page");
+    // @ts-expect-error The numeric intermediate key resolves to a message requiring seconds.
+    expect(() => t("errors.500.retry", { page: 5 })).toThrow(
+      "Missing interpolation parameter: seconds",
+    );
+  });
+
+  it("validates dynamic paths and forwarded parameters in generic wrappers at runtime", () => {
+    expect(translate(messages, "home.welcome", { name: "Ada" })).toBe("Hello, Ada!");
+    expect(() => translate(messages, "home.welcome")).toThrow(
+      "Missing interpolation parameter: name",
+    );
+  });
+
+  it("retains the chosen format when the caller supplies the message type", () => {
+    const { t } = getI18n<typeof messages>(messages, "en", "double");
+    expect(t("{{count}} {literal}", { count: 2 })).toBe("2 {literal}");
+    // @ts-expect-error The explicit message type must not disable parameter checks.
+    expect(() => t("{{count}}")).toThrow("Missing interpolation parameter: count");
+    expect(getI18n<typeof messages>(messages, "en", "none").t("home.welcome")).toBe(
+      "Hello, {name}!",
+    );
+    expect(getI18n<typeof messages>(messages, "en").t("{{count}}")).toBe("{{count}}");
+  });
+
+  it("accepts explicit message tree and locale types without widening the locale keys", () => {
+    type Tree = { title: string };
+    const { messages: titles } = defineMessages<Tree, "en" | "ja">({
+      en: { title: "Title" },
+      ja: { title: "タイトル" },
+    });
+    expectTypeOf<keyof typeof titles>().toEqualTypeOf<"en" | "ja">();
+    const { t, m } = getI18n<typeof titles, "ja">(titles, "ja", "intl");
+    expect(t(m.title)).toBe("タイトル");
+    // @ts-expect-error The explicit catalog still restricts locale keys.
+    getI18n<typeof titles>(titles, "fr", "intl");
+  });
+
+  it("accounts for the legacy fallback when forwarding an optional format", () => {
+    const { t } = translator();
+    // @ts-expect-error An undefined format defaults to legacy.
+    expect(() => t("home.welcome")).toThrow("Missing interpolation parameter: name");
+    expect(t("home.welcome", { name: "Ada" })).toBe("Hello, Ada!");
+    expect(translator("none").t("home.welcome", { name: "Ada" })).toBe("Hello, {name}!");
+  });
+
+  it("requires exactly the parameters of the possible formats, including undefined", () => {
+    const catalog = { en: { mixed: "{first} {$last} {{ignored}}" } } as const;
+    const translateMixed = (format?: "intl") => getI18n(catalog, "en", format).t;
+    const legacy = translateMixed();
+    const intl = translateMixed("intl");
+    type Params = Parameters<typeof legacy<"mixed">>[1];
+    expectTypeOf<keyof Params>().toEqualTypeOf<"first" | "last">();
+    const params = { first: "Ada", last: "Lovelace" };
+    expect(legacy("mixed", params)).toBe("Ada {$last} {{ignored}}");
+    expect(intl("mixed", params)).toBe("{first} Lovelace {{ignored}}");
+    // @ts-expect-error The format may be undefined.
+    expect(() => legacy("mixed", { last: "Lovelace" })).toThrow(
+      "Missing interpolation parameter: first",
+    );
+    // @ts-expect-error The format may be intl.
+    expect(() => intl("mixed", { first: "Ada" })).toThrow("Missing interpolation parameter: last");
+  });
+
   it("keeps each locale independent and accepts both paths and message values", () => {
     const en = getI18n(messages, "en");
     const ja = getI18n(messages, "ja");

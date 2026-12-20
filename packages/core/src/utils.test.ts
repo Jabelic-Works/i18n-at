@@ -78,7 +78,11 @@ describe("utils", () => {
     it("should handle multiple parameters", () => {
       const result = interpolateMessage(
         "Hello, {firstName} {lastName}! You are {age} years old.",
-        { firstName: "John", lastName: "Doe", age: 25 }
+        {
+          firstName: "John",
+          lastName: "Doe",
+          age: 25,
+        }
       );
       expect(result).toBe("Hello, John Doe! You are 25 years old.");
     });
@@ -92,9 +96,22 @@ describe("utils", () => {
       expect(result).toBe("Hello, {name}!");
     });
 
-    it("should handle missing parameters gracefully", () => {
-      const result = interpolateMessage("Hello, {name}!", {});
-      expect(result).toBe("Hello, {name}!");
+    it("requires each placeholder to have an own string or number value", () => {
+      expect(() => interpolateMessage("Hello, {name}!", {})).toThrow(
+        "Missing interpolation parameter: name"
+      );
+      expect(() => interpolateMessage("{toString}", {})).toThrow(
+        "Missing interpolation parameter: toString"
+      );
+      expect(interpolateMessage("{name}:{count}", { name: "", count: 0 })).toBe(
+        ":0"
+      );
+    });
+
+    it("treats replacement values as literal text", () => {
+      expect(interpolateMessage("{name} {name}", { name: "$& {other}" })).toBe(
+        "$& {other} $& {other}"
+      );
     });
 
     it("should handle numbers", () => {

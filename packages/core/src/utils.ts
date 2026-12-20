@@ -1,63 +1,41 @@
 import type { MessageNode } from "./types";
-import {
-  DEFAULT_INTERPOLATION_FORMAT,
-  type InterpolationFormat,
-} from "./config";
+import { DEFAULT_INTERPOLATION_FORMAT, type InterpolationFormat } from "./config";
 
-export function getValueFromPath(
-  obj: MessageNode | undefined,
-  path: string
-): string | undefined {
+export function getValueFromPath(obj: MessageNode | undefined, path: string): string | undefined {
   if (!obj) return undefined;
 
   const keys = path.split(".");
-  const result = keys.reduce<string | MessageNode | undefined>(
-    (current, key) => {
-      if (current === undefined || typeof current === "string") {
-        return undefined; // 値が見つからないか、文字列に対してさらにアクセスしようとしている
-      }
-      return current[key];
-    },
-    obj
-  );
+  const result = keys.reduce<string | MessageNode | undefined>((current, key) => {
+    if (current === undefined || typeof current === "string") {
+      return undefined; // 値が見つからないか、文字列に対してさらにアクセスしようとしている
+    }
+    return current[key];
+  }, obj);
 
   return typeof result === "string" ? result : undefined;
 }
 
+const placeholders = {
+  legacy: /(?<!\{)\{(?!\$)([^{}\s]+)\}/g,
+  intl: /(?<!\{)\{\$([^{}\s]+)\}/g,
+  double: /\{\{([^{}\s]+)\}\}/g,
+};
+
 export function interpolateMessage(
   text: string,
-  params: Record<string, string | number>,
-  format: InterpolationFormat = DEFAULT_INTERPOLATION_FORMAT
+  params?: Record<string, string | number>,
+  format: InterpolationFormat = DEFAULT_INTERPOLATION_FORMAT,
 ): string {
-  // no interpolationの場合はそのまま返す
-  if (format === "none") {
-    return text;
-  }
+  if (format === "none" || !text.includes("{")) return text;
 
-  let result = text;
-
-  for (const [key, value] of Object.entries(params)) {
-    let pattern: string;
-
-    switch (format) {
-      case "intl":
-        pattern = `{$${key}}`;
-        break;
-      case "legacy":
-        pattern = `{${key}}`;
-        break;
-      case "double":
-        pattern = `{{${key}}}`;
-        break;
-      default:
-        continue;
+  return text.replace(placeholders[format], (_, name: string) => {
+    if (!params || !Object.prototype.hasOwnProperty.call(params, name)) {
+      throw new Error(`Missing interpolation parameter: ${name}`);
     }
-
-    result = result.replace(
-      new RegExp(pattern.replace(/[{}$]/g, "\\$&"), "g"),
-      String(value)
-    );
-  }
-
-  return result;
+    const value = params[name];
+    if (typeof value !== "string" && typeof value !== "number") {
+      throw new TypeError(`Invalid interpolation parameter: ${name}`);
+    }
+    return String(value);
+  });
 }

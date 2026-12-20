@@ -1,6 +1,8 @@
 # Variable Interpolation
 
-How to incorporate dynamic values into translations in real-world applications.
+Both `getI18n` and `useI18n` infer parameter names from message literals and known dotted paths. For `"Hello, {name}!"`, your editor suggests `name` and TypeScript requires a string or number for it.
+
+Missing values throw an error such as `Missing interpolation parameter: name` at runtime, including in JavaScript and for dynamic paths. Choose `"none"` to keep placeholders literal.
 
 ## Interpolation Examples
 
@@ -9,12 +11,12 @@ How to incorporate dynamic values into translations in real-world applications.
 ```typescript
 const { messages } = defineMessages({
   en: {
-    userProfile: "Profile: {$name} ({$email})",
-    lastLogin: "Last seen {$timeAgo}",
+    userProfile: "Profile: {name} ({email})",
+    lastLogin: "Last seen {timeAgo}",
   },
   ja: {
-    userProfile: "プロフィール: {$name} ({$email})",
-    lastLogin: "最終ログイン: {$timeAgo}",
+    userProfile: "プロフィール: {name} ({email})",
+    lastLogin: "最終ログイン: {timeAgo}",
   },
 });
 
@@ -38,9 +40,11 @@ i18n-at leverages TypeScript's type system to ensure interpolation parameter saf
 ```typescript
 const { messages } = defineMessages({
   en: {
-    orderTotal: "Total: {$amount} ({$itemCount} items)",
+    orderTotal: "Total: {amount} ({itemCount} items)",
   },
 });
+
+const { t, m } = getI18n(messages, "en");
 
 // ✅ Correct usage
 t(m.orderTotal, { amount: "$99.99", itemCount: "3" });
