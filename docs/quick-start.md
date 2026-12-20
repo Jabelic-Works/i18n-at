@@ -14,31 +14,41 @@ Create your messages right where you use them:
 
 ```typescript
 // messages.ts
-import { defineMessages, at } from "i18n-at";
+import { defineMessages } from "i18n-at";
 
 export const { messages } = defineMessages({
   en: {
     dashboard: {
       title: "Dashboard",
-      welcome: "Welcome, {$name}!",
+      welcome: "Welcome, {name}!",
     },
   },
   ja: {
     dashboard: {
       title: "ダッシュボード",
-      welcome: "{$name} さん、ようこそ！",
+      welcome: "{name} さん、ようこそ！",
     },
   },
   zh: {
     dashboard: {
       title: "仪表板",
-      welcome: "欢迎，{$name}！",
+      welcome: "欢迎，{name}！",
     },
   },
 });
 ```
 
-## Step 2: Server Components
+## Step 2: Translate in JavaScript or TypeScript
+
+```ts
+import { getI18n } from "i18n-at";
+import { messages } from "./messages";
+
+const { t, m } = getI18n(messages, "en");
+t(m.dashboard.welcome, { name: "Ada" }); // "Welcome, Ada!"
+```
+
+## Optional Next.js integration
 
 Use in Next.js Server Components:
 
@@ -63,14 +73,14 @@ export default function Page({
 }
 ```
 
-## Step 3: Client Components
+### Client Components
 
 Use in Client Components with hooks:
 
 ```typescript
 // components/Dashboard.tsx
 "use client";
-import { useI18n, useLocale } from "i18n-at";
+import { useI18n, useLocale } from "i18n-at/client";
 import { messages } from "./messages";
 
 export default function Dashboard() {
@@ -86,13 +96,13 @@ export default function Dashboard() {
 }
 ```
 
-## Step 4: Provider Setup
+### Provider Setup
 
 Set up the i18n provider in your app:
 
 ```typescript
 // app/layout.tsx
-import { I18nClientProvider } from "@i18n-at";
+import { I18nClientProvider } from "i18n-at/client";
 
 export default function RootLayout({
   children,

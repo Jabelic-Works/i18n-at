@@ -17,7 +17,7 @@ interface I18nClientProviderProps {
 
 ```typescript
 // app/layout.tsx
-import { I18nClientProvider } from "i18n-at";
+import { I18nClientProvider } from "i18n-at/client";
 
 export default function Layout({
   children,
@@ -64,7 +64,7 @@ function useI18n<T extends Messages>(
 
 ```typescript
 "use client";
-import { useI18n } from "i18n-at";
+import { useI18n } from "i18n-at/client";
 import { messages } from "@/messages";
 
 export default function ClientComponent() {
@@ -84,7 +84,7 @@ export default function ClientComponent() {
 ```typescript
 "use client";
 import { useState } from "react";
-import { useI18n } from "i18n-at";
+import { useI18n } from "i18n-at/client";
 
 export default function Counter() {
   const { t, m } = useI18n(messages);
@@ -117,7 +117,7 @@ function useLocale(): string;
 
 ```typescript
 "use client";
-import { useLocale } from "i18n-at";
+import { useLocale } from "i18n-at/client";
 
 export default function LocaleDisplay() {
   const locale = useLocale();

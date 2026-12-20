@@ -7,7 +7,7 @@ const hostname = "https://i18n-at-docs.jabelic.workers.dev";
 export default defineConfig({
   title: "i18n-at",
   description:
-    "Type-safe internationalization tool for Next.js App Router with co-location and IDE code jumping",
+    "Framework-agnostic internationalization with typed messages and optional React hooks",
   cleanUrls: true,
 
   locales: {
@@ -16,7 +16,7 @@ export default defineConfig({
       lang: "en-US",
       title: "i18n-at",
       description:
-        "Type-safe internationalization tool for Next.js App Router with co-location and IDE code jumping",
+        "Framework-agnostic internationalization with typed messages and optional React hooks",
       themeConfig: {
         // These Japanese pages have different paths or headings, so omit the English hash.
         i18nRouting(_, route) {
@@ -46,8 +46,7 @@ export default defineConfig({
       label: "日本語",
       lang: "ja-JP",
       title: "i18n-at",
-      description:
-        "Next.js App Routerのための型安全なi18nツール、コロケーションとIDEのコードジャンプ機能付き",
+      description: "フレームワークに依存せず、TypeScript の型補完を使える国際化ライブラリ",
       link: "/ja-jp/",
       themeConfig: {
         nav: [

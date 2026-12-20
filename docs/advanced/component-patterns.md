@@ -25,7 +25,7 @@ export const { messages: userProfileMessages } = defineMessages({
 
 // components/UserProfile/index.tsx
 ("use client");
-import { useI18n } from "i18n-at";
+import { useI18n } from "i18n-at/client";
 import { userProfileMessages } from "./messages";
 
 export function UserProfile() {
@@ -64,7 +64,7 @@ const { messages: cardMessages } = defineMessages({
 });
 
 // components/Card/index.tsx
-import { useI18n } from "i18n-at";
+import { useI18n } from "i18n-at/client";
 import { cardMessages } from "./messages";
 
 function CardHeader() {
@@ -165,7 +165,7 @@ Create HOCs for translation logic:
 
 ```typescript
 import { ComponentType } from "react";
-import { useI18n, Messages } from "i18n-at";
+import { useI18n, type Messages } from "i18n-at/client";
 
 function withTranslations<P extends object, M extends Messages>(
   Component: ComponentType<P & { t: any; m: any }>,

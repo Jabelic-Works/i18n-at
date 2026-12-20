@@ -371,7 +371,7 @@ Test your internationalized components effectively:
 
 ```typescript
 import { render, screen } from "@testing-library/react";
-import { I18nClientProvider } from "i18n-at";
+import { I18nClientProvider } from "i18n-at/client";
 import Component from "./Component";
 
 const renderWithI18n = (component: React.ReactElement, locale = "en") => {

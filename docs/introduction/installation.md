@@ -2,9 +2,9 @@
 
 ## Prerequisites
 
-- Node.js 16.8 or later
-- Next.js 13.0 or later (with App Router)
-- TypeScript 4.7 or later
+The core (`i18n-at` and `i18n-at/server`) runs in plain JavaScript.
+Only the hooks and provider in `i18n-at/client` require React 18 or later.
+For TypeScript projects, use TypeScript 5.0 or later.
 
 ## Package Manager
 

@@ -1,6 +1,19 @@
 # Core Functions
 
-Core functions for defining and managing messages in i18n-at.
+Import these functions from `i18n-at`. They run without React or Next.js.
+
+## getI18n
+
+`getI18n(messages, locale, interpolationFormat?)` returns the selected messages `m` and a translation function `t`.
+`t` looks up a dotted path and uses the input string itself if no translation is found. It then interpolates parameters using `legacy` (`{name}`) by default.
+
+```ts
+import { defineMessages, getI18n } from "i18n-at";
+
+const { messages } = defineMessages({ en: { hello: "Hello, {name}!" } });
+const { t, m } = getI18n(messages, "en");
+t(m.hello, { name: "Ada" }); // "Hello, Ada!"
+```
 
 ## defineMessages
 
@@ -9,12 +22,9 @@ Creates type-safe message definitions supporting multiple locales.
 ### Syntax
 
 ```typescript
-function defineMessages<T extends Messages>(
-  messages: T
-): {
-  messages: T;
-  at: <K extends keyof T>(locale: K, messages: T) => T[K];
-};
+function defineMessages<const T extends MessageNode, const L extends string>(
+  messages: Messages<T, L>
+): { messages: Messages<T, L> };
 ```
 
 ### Parameters
@@ -26,27 +36,26 @@ function defineMessages<T extends Messages>(
 Object containing:
 
 - `messages`: Original message object with full type information
-- `at`: Function to extract messages for a specific locale
 
 ### Example
 
 ```typescript
-import { defineMessages } from "i18n-at";
+import { at, defineMessages } from "i18n-at";
 
-const { messages, at } = defineMessages({
+const { messages } = defineMessages({
   en: {
-    greeting: "Hello, {$name}!",
+    greeting: "Hello, {name}!",
     farewell: "Goodbye!",
   },
   ja: {
-    greeting: "こんにちは、{$name}さん！",
+    greeting: "こんにちは、{name}さん！",
     farewell: "さようなら！",
   },
 });
 
 // Extract messages for specific locale
-const enMessages = at("en", messages); // { greeting: "Hello, {$name}!", farewell: "Goodbye!" }
-const jaMessages = at("ja", messages); // { greeting: "こんにちは、{$name}さん！", farewell: "さようなら！" }
+const enMessages = at("en", messages); // { greeting: "Hello, {name}!", farewell: "Goodbye!" }
+const jaMessages = at("ja", messages); // { greeting: "こんにちは、{name}さん！", farewell: "さようなら！" }
 ```
 
 ### Type Safety

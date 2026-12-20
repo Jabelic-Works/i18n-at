@@ -117,7 +117,7 @@ Memoize expensive translation operations:
 ```typescript
 "use client";
 import { useMemo } from "react";
-import { useI18n } from "i18n-at";
+import { useI18n } from "i18n-at/client";
 
 function DataTable({ data }: { data: Item[] }) {
   const { t, m } = useI18n(messages);

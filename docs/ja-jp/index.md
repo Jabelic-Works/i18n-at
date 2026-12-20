@@ -1,11 +1,11 @@
 # i18n-at
 
-型安全な Next.js App Router 向け国際化ツール
+フレームワークに依存せず、TypeScript の型補完を使える国際化ライブラリ
 
 ## 特徴
 
 **🏆 型安全性**
-TypeScript の完全サポートで、メッセージキーとパラメータの型チェックを提供
+TypeScript がロケールとメッセージのプロパティをチェックします。
 
 **📍 コロケーション**
 コンポーネントと翻訳メッセージを同じ場所に配置
@@ -24,24 +24,16 @@ npm install i18n-at
 
 ## サンプルコード
 
-```tsx
-import { defineMessages, useI18n } from "i18n-at";
+```ts
+import { defineMessages, getI18n } from "i18n-at";
 
-const messages = defineMessages({
-  greeting: "こんにちは、{name}さん！",
-  itemCount: "{count}個のアイテム",
+const { messages } = defineMessages({
+  en: { greeting: "Hello, {name}!" },
+  ja: { greeting: "こんにちは、{name}さん！" },
 });
 
-export default function MyComponent() {
-  const { t } = useI18n();
-
-  return (
-    <div>
-      <h1>{t(messages.greeting, { name: "ユーザー" })}</h1>
-      <p>{t(messages.itemCount, { count: 5 })}</p>
-    </div>
-  );
-}
+const { t, m } = getI18n(messages, "ja");
+t(m.greeting, { name: "Ada" }); // "こんにちは、Adaさん！"
 ```
 
 ## なぜ i18n-at を選ぶのか？

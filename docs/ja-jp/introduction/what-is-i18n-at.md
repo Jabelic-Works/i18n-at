@@ -1,6 +1,6 @@
 # i18n-at とは？
 
-i18n-at は、Next.js App Router アプリケーション専用に設計された型安全な国際化ツールです。コロケーション・ファーストの哲学で、翻訳管理に新しいアプローチをもたらします。
+i18n-at は、フレームワークに依存せず、TypeScript の型補完を使える国際化ライブラリです。翻訳メッセージを使う場所の近くで定義できます。
 
 ## 🏗️ コロケーション・ファースト
 
@@ -22,13 +22,13 @@ i18n-at は、Next.js App Router アプリケーション専用に設計され�
 
 開発者の生産性を重視して設計：
 
-- **1 行での宣言** - `const { t, m } = useI18n(messages)`
-- **設定不要** - Next.js ですぐに動作
+- **1 行での宣言** - `const { t, m } = getI18n(messages, "ja")`
+- **設定不要** - メッセージとロケールを渡すだけ
 - **即座のフィードバック** - TypeScript エラーがガイド
 
 ## 🎯 Next.js に最適
 
-Next.js App Router を想定してします：
+Next.js App Router でも利用できます。
 
 - **Server Components サポート** - RSC で翻訳を使用
 - **Client Components サポート** - クライアントサイド使用のためのフック

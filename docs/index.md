@@ -4,7 +4,7 @@ layout: home
 hero:
   name: "i18n-at"
   text: "🌍 Type-safe Internationalization"
-  tagline: Type-safe internationalization tool for Next.js App Router with co-location and IDE code jumping
+  tagline: Framework-agnostic internationalization with typed messages and optional React hooks
   actions:
     - theme: brand
       text: Get Started

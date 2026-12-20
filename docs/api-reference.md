@@ -4,7 +4,11 @@ Complete reference for all i18n-at functions and utilities.
 
 ## Core Package (`i18n-at`)
 
-Core functions and configuration that work in both server and client environments.
+Core functions work in any JavaScript environment without React.
+
+### `getI18n(messages, locale, interpolationFormat?)`
+
+[Translate messages](/api/core-functions#geti18n) with an explicit locale. The same function is available from `i18n-at/server`.
 
 ### `defineI18nConfig(config)`
 
@@ -415,7 +419,7 @@ const { messages } = defineMessages({
 **Usage:**
 
 ```typescript
-const { t, m } = getI18n(messages, "en");
+const { t, m } = getI18n(messages, "en", "intl");
 
 // Simple interpolation
 t(m.greeting, { name: "Alice" }); // "Hello, Alice!"
