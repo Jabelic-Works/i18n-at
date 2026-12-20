@@ -141,6 +141,7 @@ export function App() {
 ## Examples
 
 - [Vite + React](https://github.com/Jabelic-Works/i18n-at/blob/main/packages/examples/vite-react/README.md): client-rendered React with a language switcher
+- [Vite + Solid 2](https://github.com/Jabelic-Works/i18n-at/blob/main/packages/examples/vite-solid/README.md) keeps the current greeting visible while it loads a place name for the next locale.
 - [Next.js App Router](https://github.com/Jabelic-Works/i18n-at/blob/main/packages/examples/nextjs-app/README.md): server and client components
 - [Nuxt](https://github.com/Jabelic-Works/i18n-at/blob/main/packages/examples/nuxt-app/README.md) shows server-rendered greetings and client-side language switching with `i18n-at/vue`.
 

@@ -212,6 +212,8 @@ export function App() {
 
 Each provider owns its locale. Set `<I18nProvider initialLocale="ja">` to pick a starting language per request during SSR. Set `interpolationFormat` in `createI18n` to change the placeholder syntax.
 
+The [Solid 2 example](https://github.com/Jabelic-Works/i18n-at/blob/main/packages/examples/vite-solid/README.md) uses an async `createMemo` to fetch a place name for the selected locale. `<Loading>` shows a translated fallback on the first request. Later, `isPending` lets the app show a progress message while the current greeting stays visible.
+
 ## Key Features
 
 ### Type Safety
