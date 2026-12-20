@@ -51,7 +51,7 @@
   "license": "MIT",
   "peerDependencies": {
     "react": ">=18.0.0",
-    "vue": "^3.5.0"
+    "vue": "*"
   },
   "peerDependenciesMeta": {
     "react": {

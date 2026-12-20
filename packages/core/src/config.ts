@@ -17,7 +17,9 @@ export interface I18nConfig<TLocales extends Record<string, LocaleConfig>> {
   interpolationFormat?: InterpolationFormat; // 'none' = no interpolation, 'intl' = {$name}, 'legacy' = {name}, 'double' = {{name}}
 }
 
-type ConfigFormat<Input> = Input extends { interpolationFormat?: InterpolationFormat }
+export type ConfigFormat<Input> = Input extends {
+  interpolationFormat?: InterpolationFormat | undefined;
+}
   ? ResolvedFormat<Input["interpolationFormat"]>
   : typeof DEFAULT_INTERPOLATION_FORMAT;
 
