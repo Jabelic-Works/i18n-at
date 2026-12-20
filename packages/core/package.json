@@ -1,6 +1,6 @@
 {
   "name": "i18n-at",
-  "version": "0.3.2",
+  "version": "0.4.0",
   "description": "Framework-agnostic internationalization with typed messages, IDE navigation and optional React hooks",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
