@@ -18,7 +18,7 @@ const shared = {
 export default defineConfig([
   {
     ...shared,
-    entry: { server: "src/server-only.ts" },
+    entry: { index: "src/index.ts" },
     clean: true,
     minify: true,
   },
@@ -28,11 +28,5 @@ export default defineConfig([
     clean: false,
     minify: false,
     banner: { js: '"use client";' },
-  },
-  {
-    ...shared,
-    entry: { index: "src/index.ts" },
-    clean: false,
-    minify: true,
   },
 ]);

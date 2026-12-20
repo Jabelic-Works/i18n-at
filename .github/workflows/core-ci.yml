@@ -60,13 +60,25 @@ jobs:
       - name: Check package exports
         working-directory: packages/core
         run: |
-          # dist ディレクトリが存在することを確認
-          test -d dist
-
-          # 必要なファイルが存在することを確認
-          test -f dist/index.js
-          test -f dist/index.d.ts
-          test -f dist/client.js
           test -f dist/client.d.ts
-          test -f dist/server.js
-          test -f dist/server.d.ts
+          test -f dist/client.d.cts
+          for file in dist/client.js dist/client.cjs; do
+            grep -q '^"use client";' "$file"
+          done
+
+      - name: Verify a standalone installation without React
+        working-directory: packages/core
+        run: |
+          consumer=$(mktemp -d)
+          npm pack --ignore-scripts --pack-destination "$consumer"
+          cp test/standalone.mts "$consumer/"
+          tsc="$PWD/node_modules/.bin/tsc"
+          cd "$consumer"
+          echo '{}' > package.json
+          npm install --offline --ignore-scripts --no-audit --no-fund ./i18n-at-*.tgz
+          test ! -d node_modules/react
+          # Node16 resolution distinguishes .d.cts from .d.ts.
+          cp standalone.mts standalone.cts
+          "$tsc" --strict --lib es2020 --module node16 standalone.mts standalone.cts
+          node standalone.mjs
+          node standalone.cjs

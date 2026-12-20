@@ -1,6 +1,6 @@
 # i18n-at
 
-🌍 **Type-safe internationalization for React and Next.js with co-location and IDE code jumping**
+🌍 **Framework-agnostic internationalization with typed messages and optional React hooks**
 
 [View i18n-at on npm](https://www.npmjs.com/package/i18n-at)
 
@@ -18,7 +18,27 @@
 npm install i18n-at
 ```
 
-### Basic Usage
+### JavaScript and TypeScript
+
+Use the same messages in a browser, a server or a CLI. Pass the locale for each request or render. The core has no runtime dependencies.
+
+```ts
+import { defineMessages, getI18n } from "i18n-at";
+
+const { messages } = defineMessages({
+  en: { welcome: "Welcome, {name}!" },
+  ja: { welcome: "{name}さん、ようこそ！" },
+});
+
+const { t, m } = getI18n(messages, "ja");
+t(m.welcome, { name: "Ada" }); // "Adaさん、ようこそ！"
+```
+
+Call `getI18n` again when the locale changes. `i18n-at/server` exports the same functions.
+
+### React (optional)
+
+The provider and hooks in `i18n-at/client` require React 18 or later.
 
 ```tsx
 // Define messages right where you use them
@@ -62,8 +82,8 @@ function App() {
 
 ## Examples
 
-- [Vite + React](../examples/vite-react/README.md): client-rendered React with a language switcher
-- [Next.js App Router](../examples/nextjs-app/README.md): server and client components
+- [Vite + React](https://github.com/Jabelic-Works/i18n-at/blob/main/packages/examples/vite-react/README.md): client-rendered React with a language switcher
+- [Next.js App Router](https://github.com/Jabelic-Works/i18n-at/blob/main/packages/examples/nextjs-app/README.md): server and client components
 
 ## 📖 Documentation
 
