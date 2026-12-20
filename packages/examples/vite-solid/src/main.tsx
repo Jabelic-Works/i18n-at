@@ -7,13 +7,18 @@ async function loadPlace(locale: Locale) {
   // Simulate network latency so the pending state is visible on localhost.
   await new Promise((resolve) => setTimeout(resolve, 700));
   const response = await fetch(`${import.meta.env.BASE_URL}places/${locale}.txt`);
-  if (!response.ok) throw new Error(`Could not load place for ${locale}`);
+  // Vite can return index.html with status 200 for a missing file.
+  const mediaType = response.headers.get("content-type")?.split(";")[0].trim().toLowerCase();
+  if (!response.ok || mediaType !== "text/plain") {
+    throw new Error(`Could not load place for ${locale}`);
+  }
   return (await response.text()).trim();
 }
 
 function Postcard() {
   const { locale, t, m } = useI18n();
-  const place = createMemo(() => loadPlace(locale()));
+  const selectedLocale = createMemo(locale);
+  const place = createMemo(() => loadPlace(selectedLocale()));
 
   return (
     <Loading

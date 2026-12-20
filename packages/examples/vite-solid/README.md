@@ -21,7 +21,8 @@ for each locale. A 700 ms delay makes the pending state visible on localhost.
 
 ```tsx
 const { locale, t, m } = useI18n();
-const place = createMemo(() => loadPlace(locale()));
+const selectedLocale = createMemo(locale);
+const place = createMemo(() => loadPlace(selectedLocale()));
 
 return (
   <Loading fallback={<p>{t(m().loading)}</p>}>
@@ -31,10 +32,14 @@ return (
 );
 ```
 
-Solid tracks the locale read in `createMemo`. On the first request, `<Loading>`
-shows the fallback. On later changes, the previous greeting stays visible
-until the new place and translation can appear together. `<Errored>` offers a
-localized retry button if a request fails.
+The first memo tracks the locale value so selecting the same language again
+doesn't start another request. On the first request, `<Loading>` shows the
+fallback. On later changes, the previous greeting stays visible until the new
+place and translation can appear together.
+
+`loadPlace` checks for a successful `text/plain` response because Vite can serve
+`index.html` with status 200 for a missing file. If loading fails, `<Errored>`
+offers a localized retry button.
 
 ## Verify the production build
 
@@ -46,6 +51,6 @@ pnpm --filter vite-solid-example exec playwright-core install --only-shell --no-
 pnpm --filter vite-solid-example check:async
 ```
 
-The [Chromium test](test/async.mjs) holds responses to check the initial fallback,
-the pending greeting and the document language. It also simulates a failed
-request and retries it.
+The [Chromium test](test/async.mjs) checks the initial fallback, the pending
+greeting and the document language. It verifies that reselecting English
+doesn't fetch again and tests retries after a 503 and a missing file.
