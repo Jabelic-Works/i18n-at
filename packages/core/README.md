@@ -34,6 +34,8 @@ const { t, m } = getI18n(messages, "ja");
 t(m.welcome, { name: "Ada" }); // "Adaさん、ようこそ！"
 ```
 
+TypeScript suggests and requires `name` for this message. Both `t(m.welcome)` and `t("welcome", {})` are errors. JavaScript callers also get a `Missing interpolation parameter: name` error at runtime. Messages without placeholders still take a single argument.
+
 Call `getI18n` again when the locale changes. `i18n-at/server` exports the same functions.
 
 ### React (optional)

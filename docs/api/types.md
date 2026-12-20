@@ -26,14 +26,7 @@ Type for defining messages across multiple locales.
 
 ### TranslateFn
 
-```typescript
-type TranslateFn<K extends string = string> = (
-  key: K | string,
-  params?: Record<string, string | number>
-) => string;
-```
-
-Function type for translating messages.
+`TranslateFn` derives the keys of its second argument from the message and interpolation format. Messages with placeholders require that argument. See [Variable interpolation](/essentials/interpolation).
 
 ### ExtractLocaleMessage
 

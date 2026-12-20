@@ -26,3 +26,19 @@ it("requires a locale provider for React hooks", () => {
     "useLocale must be used inside I18nClientProvider",
   );
 });
+
+function MissingName() {
+  const { t, m } = useI18n(messages, "intl");
+  // @ts-expect-error Every translation requires name.
+  return <span>{t(m.welcome)}</span>;
+}
+
+it("requires the hook's interpolation parameters across locales", () => {
+  expect(() =>
+    renderToStaticMarkup(
+      <I18nClientProvider locale="en">
+        <MissingName />
+      </I18nClientProvider>,
+    ),
+  ).toThrow("Missing interpolation parameter: name");
+});

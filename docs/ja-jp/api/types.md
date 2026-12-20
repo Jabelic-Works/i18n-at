@@ -26,14 +26,7 @@ type Messages<T extends MessageNode, TLocales extends string = string> = {
 
 ### TranslateFn
 
-```typescript
-type TranslateFn<K extends string = string> = (
-  key: K | string,
-  params?: Record<string, string | number>
-) => string;
-```
-
-メッセージを翻訳するための関数型です。
+`TranslateFn` は、メッセージと補間形式に応じて第 2 引数のキーを決めます。補間が必要な場合は第 2 引数を省略できません。[変数の補間](/ja-jp/essentials/interpolation)を参照してください。
 
 ### ExtractLocaleMessage
 

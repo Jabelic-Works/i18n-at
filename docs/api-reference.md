@@ -325,14 +325,7 @@ type Messages<T extends MessageNode, TLocales extends string> = Record<
 
 #### `TranslateFn`
 
-Type for the translation function.
-
-```typescript
-type TranslateFn = (
-  key: string,
-  params?: Record<string, string | number>
-) => string;
-```
+The translator infers the [required parameters](/essentials/interpolation) from literal messages and known paths. Each value must be a string or number.
 
 ### Type Extraction Utilities
 
@@ -410,6 +403,7 @@ The `t` function supports variable interpolation using the `{$variableName}` syn
 ```typescript
 const { messages } = defineMessages({
   en: {
+    dashboard: { title: "Dashboard" },
     greeting: "Hello, {$name}!",
     itemCount: "You have {$count} items",
   },
@@ -440,7 +434,7 @@ i18n-at provides full TypeScript support:
 **Example of type safety:**
 
 ```typescript
-const { t, m } = useI18n(messages);
+const { t, m } = useI18n(messages, "intl");
 
 // ✅ This works - valid message path
 t(m.dashboard.title);

@@ -8,7 +8,10 @@ const { messages } = defineMessages({
 
 for (const translate of [getI18n, getServerI18n]) {
   const { t, m } = translate(messages, "ja");
-  if (t(m.hello, { name: "Ada" }) !== "こんにちは、Adaさん！") {
+  // Verify that the declarations expose the exact key for editor completion.
+  type Params = Parameters<typeof t<typeof m.hello>>[1];
+  const params: string extends keyof Params ? never : Params = { name: "Ada" };
+  if (t(m.hello, params) !== "こんにちは、Adaさん！") {
     throw new Error("Unexpected translation");
   }
 }

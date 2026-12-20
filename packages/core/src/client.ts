@@ -12,9 +12,9 @@ export function useLocale<T extends string>(): T {
   return locale as T;
 }
 
-export function useI18n<TMessages extends Messages<MessageNode, string>>(
-  messages: TMessages,
-  interpolationFormat?: InterpolationFormat,
-) {
-  return getI18n<TMessages>(messages, useLocale(), interpolationFormat);
+export function useI18n<
+  const TMessages extends Messages<MessageNode, string>,
+  Format extends InterpolationFormat = "legacy",
+>(messages: TMessages, interpolationFormat?: Format) {
+  return getI18n<TMessages, keyof TMessages, Format>(messages, useLocale(), interpolationFormat);
 }
