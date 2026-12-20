@@ -74,12 +74,13 @@ jobs:
         working-directory: packages/core
         run: node --conditions=browser test/solid.mjs
 
-      - name: Verify the packed package without frameworks and with Vue
+      - name: Verify the packed package without frameworks and with Vue and Solid
         working-directory: packages/core
         run: |
           consumer=$(mktemp -d)
           npm pack --ignore-scripts --pack-destination "$consumer"
           cp test/standalone.mts test/vue/i18n.ts "$consumer/"
+          cp -R test/solid "$consumer/"
           tsc="$PWD/node_modules/.bin/tsc"
           cd "$consumer"
           echo '{}' > package.json
@@ -94,11 +95,19 @@ jobs:
           node standalone.mjs
           node standalone.cjs
 
-          # A pinned Vue version must not prevent installing the framework-free core.
-          npm install --ignore-scripts --no-audit --no-fund --save-exact vue@3.4.38 ./i18n-at-*.tgz
+          # Older framework versions must not prevent installing the core.
+          npm install --ignore-scripts --no-audit --no-fund --save-exact vue@3.4.38 solid-js@1.8.22 ./i18n-at-*.tgz
           node standalone.mjs
 
           # Project references require nameable types for both exported bindings.
           npm install --ignore-scripts --no-audit --no-fund --save-exact vue@3.5.21
           echo '{"compilerOptions":{"composite":true},"files":["i18n.ts"]}' > tsconfig.json
           "$tsc" --strict --module esnext --moduleResolution bundler --emitDeclarationOnly
+
+          # Check Node16 declaration emit for both Solid majors, including library types.
+          cp solid/i18n.mts solid/i18n.cts
+          for version in 1.9.21 2.0.5; do
+            npm install --ignore-scripts --no-audit --no-fund --save-exact "solid-js@$version"
+            "$tsc" --build solid --force
+            if [[ "$version" == 1.* ]]; then node solid/ssr.mjs; fi
+          done

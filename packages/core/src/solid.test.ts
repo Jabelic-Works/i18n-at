@@ -9,11 +9,11 @@ const { messages } = defineMessages({
 });
 const { I18nProvider, useI18n } = createI18n({ messages, locale: "en" });
 
-function render(child: () => string, initialLocale?: "en" | "ja") {
+function render(child: () => string, Provider = I18nProvider, initialLocale?: "en" | "ja") {
   return createRoot((dispose) => {
     try {
       return flatten(
-        createComponent(I18nProvider, {
+        createComponent(Provider, {
           initialLocale,
           get children() {
             return child();
@@ -32,7 +32,7 @@ function greeting() {
 }
 
 it("keeps provider locales independent during server rendering", () => {
-  expect(render(greeting, "ja")).toBe("Adaさん、ようこそ！");
+  expect(render(greeting, I18nProvider, "ja")).toBe("Adaさん、ようこそ！");
   expect(render(greeting)).toBe("Hello, Ada!");
 });
 
@@ -57,6 +57,26 @@ it("keeps formats local to the matching provider", () => {
 it("requires the matching provider", () => {
   const other = createI18n({ messages, locale: "ja" });
   expect(() => render(() => other.useI18n().locale())).toThrow("I18nProvider");
+});
+
+it("requires legacy parameters when a forwarded format can be undefined", () => {
+  function setup(format?: "none") {
+    return createI18n({ messages, locale: "en", interpolationFormat: format });
+  }
+  const provider = setup();
+  const result = render(() => {
+    const { t } = provider.useI18n();
+    // @ts-expect-error The format can default to legacy.
+    expect(() => t("home.welcome")).toThrow("Missing interpolation parameter: name");
+    return t("home.welcome", { name: "Ada" });
+  }, provider.I18nProvider);
+  expect(result).toBe("Hello, Ada!");
+});
+
+it("allows literal placeholders when interpolation is always disabled", () => {
+  const provider = createI18n({ messages, locale: "en", interpolationFormat: "none" });
+  const result = render(() => provider.useI18n().t("home.welcome"), provider.I18nProvider);
+  expect(result).toBe("Hello, {name}!");
 });
 
 it("retains locale and interpolation types and reports missing values at runtime", () => {

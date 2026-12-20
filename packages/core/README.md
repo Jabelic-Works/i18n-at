@@ -114,7 +114,9 @@ function App() {
 
 ### Solid (optional)
 
-With Solid 1.9 or 2, create a provider and a typed hook from the same messages. Read `m()` inside JSX to track locale changes. Each provider owns its own locale.
+The `i18n-at/solid` adapter supports Solid 1.9 and 2. On earlier versions, use `getI18n` from `i18n-at` directly.
+
+Create a provider and a typed hook from the same messages. Read `m()` inside JSX to track locale changes. Each provider owns its own locale.
 
 ```tsx
 import { createI18n } from "i18n-at/solid";
@@ -124,15 +126,15 @@ const { I18nProvider, useI18n } = createI18n({ messages, locale: "en" });
 
 function Greeting() {
   const { t, m, setLocale } = useI18n();
-  return (
-    <button onClick={() => setLocale("ja")}>
-      {t(m().welcome, { name: "Ada" })}
-    </button>
-  );
+  return <button onClick={() => setLocale("ja")}>{t(m().welcome, { name: "Ada" })}</button>;
 }
 
 export function App() {
-  return <I18nProvider><Greeting /></I18nProvider>;
+  return (
+    <I18nProvider>
+      <Greeting />
+    </I18nProvider>
+  );
 }
 ```
 
