@@ -78,6 +78,10 @@ const { t, m, locale } = useI18n();
 
 Vue unwraps `m` and `locale` in templates. In scripts, use `t(m.value.home.title)` and assign to `locale.value`. Set `interpolationFormat` in `createI18n` to change the placeholder syntax.
 
+### Use the plugin in Nuxt
+
+The [Nuxt example](https://github.com/Jabelic-Works/i18n-at/blob/main/packages/examples/nuxt-app/README.md) installs the plugin in `app/plugins/i18n.ts`. The page sets the locale from the URL before rendering, so the first HTML response already contains the translated greeting.
+
 ### Switch locales without the plugin
 
 In Vue, use a computed property to update the translated title when the locale changes.

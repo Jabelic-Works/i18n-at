@@ -1,0 +1,60 @@
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  color: #113e38;
+  background: #f6f6ef;
+  font: 1rem/1.5 system-ui, sans-serif;
+}
+
+main { width: min(48rem, 92%); margin: clamp(2rem, 9vh, 6rem) auto; }
+header, nav { display: flex; align-items: center; }
+header { justify-content: space-between; flex-wrap: wrap; gap: 1rem; margin-bottom: 1.5rem; }
+strong { font-size: 1.35rem; letter-spacing: -0.04em; }
+strong span { margin: 0 0.2em; color: #398479; }
+nav { padding: 0.25rem; border-radius: 2rem; background: #e4ebe2; }
+nav a {
+  padding: 0.5rem 1rem;
+  border-radius: 2rem;
+  color: inherit;
+  font-weight: 600;
+  font-size: 0.9rem;
+  text-decoration: none;
+}
+nav a:hover { background: #cde2d3; }
+nav a[aria-current="page"] { background: #114d48; color: white; }
+:focus-visible { outline: 3px solid #27887e; outline-offset: 3px; }
+
+section {
+  overflow: hidden;
+  background: white;
+  border: 1px solid #d5e0d7;
+  border-radius: 1.5rem;
+  box-shadow: 0 1rem 3rem #143b300c;
+}
+.postcard {
+  padding: 2.25rem 6% 27%;
+  background: url(./landscape.svg) center bottom / 100% auto no-repeat,
+    linear-gradient(#bce9dd, #fff4cf);
+}
+code { font-size: 0.95rem; letter-spacing: 0.06em; }
+h1 {
+  margin: 0.75rem 0 0;
+  font-size: clamp(2rem, 6vw, 3.4rem);
+  letter-spacing: -0.05em;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.editor { padding: 1.75rem 6% 2rem; }
+label { font-weight: 650; }
+input {
+  display: block;
+  width: 100%;
+  margin-top: 0.5rem;
+  padding: 0.7rem 1rem;
+  border: 1px solid #b7c9c3;
+  border-radius: 0.6rem;
+  color: inherit;
+  font: inherit;
+}
+p { margin: 0.65rem 0 0; font-size: 0.9rem; color: #526964; }

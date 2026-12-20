@@ -78,6 +78,10 @@ const { t, m, locale } = useI18n();
 
 テンプレートでは `m` と `locale` が自動で展開されます。スクリプトでは `t(m.value.home.title)` と書き、`locale.value` に代入します。補間形式は `createI18n` の `interpolationFormat` で指定できます。
 
+### Nuxt で使う
+
+[Nuxt のサンプル](https://github.com/Jabelic-Works/i18n-at/blob/main/packages/examples/nuxt-app/README.md)では、`app/plugins/i18n.ts` でプラグインを登録します。ページを描画する前に URL からロケールを設定するため、サーバーが返す最初の HTML に翻訳済みの挨拶が含まれます。
+
 ### プラグインを使わずに切り替える
 
 Vue では、翻訳結果を `computed` で定義すると、`locale` が変わるたびに表示が更新されます。
