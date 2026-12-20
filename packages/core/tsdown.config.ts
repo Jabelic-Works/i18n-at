@@ -24,6 +24,12 @@ export default defineConfig([
   },
   {
     ...shared,
+    entry: { vue: "src/vue.ts" },
+    clean: false,
+    minify: true,
+  },
+  {
+    ...shared,
     entry: { client: "src/client-only.ts" },
     clean: false,
     minify: false,

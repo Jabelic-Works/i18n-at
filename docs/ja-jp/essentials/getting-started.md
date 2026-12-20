@@ -42,6 +42,44 @@ t(m.home.title); // "i18n-atへようこそ"
 
 ## Vue でロケールを切り替える（任意）
 
+Vue 3.5 では `i18n-at/vue` をプラグインとして登録できます。`createI18n` が返す `useI18n` はメッセージとロケールの型を引き継ぎます。SSR でもロケールはアプリごとに独立します。
+
+```ts
+// i18n.ts
+import { createI18n } from "i18n-at/vue";
+import { messages } from "./messages";
+
+export const i18n = createI18n({ messages, locale: "en" });
+export const { useI18n } = i18n;
+```
+
+```ts
+// main.ts
+import { createApp } from "vue";
+import App from "./App.vue";
+import { i18n } from "./i18n";
+
+createApp(App).use(i18n).mount("#app");
+```
+
+```vue
+<!-- App.vue -->
+<script setup lang="ts">
+import { useI18n } from "./i18n";
+
+const { t, m, locale } = useI18n();
+</script>
+
+<template>
+  <h1>{{ t(m.home.title) }}</h1>
+  <button @click="locale = locale === 'en' ? 'ja' : 'en'">{{ locale }}</button>
+</template>
+```
+
+テンプレートでは `m` と `locale` が自動で展開されます。スクリプトでは `t(m.value.home.title)` と書き、`locale.value` に代入します。補間形式は `createI18n` の `interpolationFormat` で指定できます。
+
+### プラグインを使わずに切り替える
+
 Vue では、翻訳結果を `computed` で定義すると、`locale` が変わるたびに表示が更新されます。
 
 ```ts

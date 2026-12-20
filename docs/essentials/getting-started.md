@@ -42,6 +42,44 @@ Call `getI18n` again to switch locales. Each call is independent, so requests ca
 
 ## Switch locales in Vue (optional)
 
+Install the `i18n-at/vue` plugin in a Vue 3.5 app. The returned `useI18n` keeps your message and locale types. Each app gets its own locale, including during server rendering.
+
+```ts
+// i18n.ts
+import { createI18n } from "i18n-at/vue";
+import { messages } from "./messages";
+
+export const i18n = createI18n({ messages, locale: "en" });
+export const { useI18n } = i18n;
+```
+
+```ts
+// main.ts
+import { createApp } from "vue";
+import App from "./App.vue";
+import { i18n } from "./i18n";
+
+createApp(App).use(i18n).mount("#app");
+```
+
+```vue
+<!-- App.vue -->
+<script setup lang="ts">
+import { useI18n } from "./i18n";
+
+const { t, m, locale } = useI18n();
+</script>
+
+<template>
+  <h1>{{ t(m.home.title) }}</h1>
+  <button @click="locale = locale === 'en' ? 'ja' : 'en'">{{ locale }}</button>
+</template>
+```
+
+Vue unwraps `m` and `locale` in templates. In scripts, use `t(m.value.home.title)` and assign to `locale.value`. Set `interpolationFormat` in `createI18n` to change the placeholder syntax.
+
+### Switch locales without the plugin
+
 In Vue, use a computed property to update the translated title when the locale changes.
 
 ```ts

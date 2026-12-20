@@ -1,7 +1,7 @@
 {
   "name": "i18n-at",
   "version": "0.4.0",
-  "description": "Framework-agnostic internationalization with typed messages, IDE navigation and optional React hooks",
+  "description": "Framework-agnostic internationalization with typed messages, IDE navigation and optional framework adapters",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "type": "module",
@@ -21,13 +21,19 @@
       "require": "./dist/index.cjs",
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
+    },
+    "./vue": {
+      "require": "./dist/vue.cjs",
+      "types": "./dist/vue.d.ts",
+      "import": "./dist/vue.js"
     }
   },
   "scripts": {
     "build": "tsdown",
     "dev": "tsdown --watch",
     "test": "vitest",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "typecheck:vue": "vize check --tsconfig test/vue/tsconfig.json"
   },
   "files": [
     "dist",
@@ -44,10 +50,14 @@
   ],
   "license": "MIT",
   "peerDependencies": {
-    "react": ">=18.0.0"
+    "react": ">=18.0.0",
+    "vue": "*"
   },
   "peerDependenciesMeta": {
     "react": {
+      "optional": true
+    },
+    "vue": {
       "optional": true
     }
   },
@@ -59,7 +69,9 @@
     "react-dom": "19.2.7",
     "tsdown": "^0.23.0",
     "typescript": "^7.0.2",
-    "vitest": "5.1.1"
+    "vitest": "5.1.1",
+    "vize": "0.921.0",
+    "vue": "^3.5.21"
   },
   "repository": {
     "type": "git",

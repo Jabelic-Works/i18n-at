@@ -1,6 +1,6 @@
 # i18n-at
 
-🌍 **Framework-agnostic internationalization with typed messages and optional React hooks**
+🌍 **Framework-agnostic internationalization with typed messages and optional framework adapters**
 
 [View i18n-at on npm](https://www.npmjs.com/package/i18n-at)
 
@@ -23,9 +23,10 @@ npm install i18n-at
 Use the same messages in a browser, a server or a CLI. Pass the locale for each request or render. The core has no runtime dependencies.
 
 ```ts
+// messages.ts
 import { defineMessages, getI18n } from "i18n-at";
 
-const { messages } = defineMessages({
+export const { messages } = defineMessages({
   en: { welcome: "Welcome, {name}!" },
   ja: { welcome: "{name}さん、ようこそ！" },
 });
@@ -37,6 +38,35 @@ t(m.welcome, { name: "Ada" }); // "Adaさん、ようこそ！"
 TypeScript suggests and requires `name` for this message. Both `t(m.welcome)` and `t("welcome", {})` are errors. JavaScript callers also get a `Missing interpolation parameter: name` error at runtime. Messages without placeholders still take a single argument.
 
 Call `getI18n` again when the locale changes. `i18n-at/server` exports the same functions.
+
+### Vue (optional)
+
+The `i18n-at/vue` plugin requires Vue 3.5 or later. On earlier versions, use `getI18n` from `i18n-at` directly.
+
+Install the plugin once per app. Export the composable from your own module so it keeps the message and locale types.
+
+```ts
+// i18n.ts
+import { createI18n } from "i18n-at/vue";
+import { messages } from "./messages";
+
+export const i18n = createI18n({ messages, locale: "en" });
+export const { useI18n } = i18n;
+```
+
+Call `app.use(i18n)` before mounting. Vue unwraps `m` and `locale` in templates. In scripts, read `m.value` and write `locale.value`.
+
+```vue
+<script setup lang="ts">
+import { useI18n } from "./i18n";
+const { t, m, locale } = useI18n();
+</script>
+
+<template>
+  <p>{{ t(m.welcome, { name: "Ada" }) }}</p>
+  <button @click="locale = 'ja'">日本語</button>
+</template>
+```
 
 ### React (optional)
 

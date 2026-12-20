@@ -57,6 +57,10 @@ jobs:
         working-directory: packages/core
         run: pnpm run build
 
+      - name: Check Vue template types against the built package
+        working-directory: packages/core
+        run: pnpm run typecheck:vue
+
       - name: Check package exports
         working-directory: packages/core
         run: |
@@ -66,19 +70,30 @@ jobs:
             grep -q '^"use client";' "$file"
           done
 
-      - name: Verify a standalone installation without React
+      - name: Verify the packed package without frameworks and with Vue
         working-directory: packages/core
         run: |
           consumer=$(mktemp -d)
           npm pack --ignore-scripts --pack-destination "$consumer"
-          cp test/standalone.mts "$consumer/"
+          cp test/standalone.mts test/vue/i18n.ts "$consumer/"
           tsc="$PWD/node_modules/.bin/tsc"
           cd "$consumer"
           echo '{}' > package.json
           npm install --offline --ignore-scripts --no-audit --no-fund ./i18n-at-*.tgz
+          test ! -d node_modules/vue
+          for ext in js cjs d.ts d.cts; do test -f "node_modules/i18n-at/dist/vue.$ext"; done
           test ! -d node_modules/react
           # Node16 resolution distinguishes .d.cts from .d.ts.
           cp standalone.mts standalone.cts
           "$tsc" --strict --lib es2020 --module node16 standalone.mts standalone.cts
           node standalone.mjs
           node standalone.cjs
+
+          # A pinned Vue version must not prevent installing the framework-free core.
+          npm install --ignore-scripts --no-audit --no-fund --save-exact vue@3.4.38 ./i18n-at-*.tgz
+          node standalone.mjs
+
+          # Project references require nameable types for both exported bindings.
+          npm install --ignore-scripts --no-audit --no-fund --save-exact vue@3.5.21
+          echo '{"compilerOptions":{"composite":true},"files":["i18n.ts"]}' > tsconfig.json
+          "$tsc" --strict --module esnext --moduleResolution bundler --emitDeclarationOnly
