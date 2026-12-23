@@ -26,7 +26,7 @@
     "@types/node": "26.6.5",
     "cf": "1.1.0",
     "jiti": "2.7.0",
-    "typescript": "^7.0.2"
+    "typescript": "^7.1.2"
   },
   "packageManager": "pnpm@10.12.4",
   "repository": {
