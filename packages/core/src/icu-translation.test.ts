@@ -1,0 +1,59 @@
+import { expect, expectTypeOf, it } from "vitest";
+import { defineI18nConfig, defineMessages, getI18n } from "./index";
+import { icu } from "./icu";
+
+const items = "{count, plural, =0 {No items} one {# item} other {# items}}";
+const { messages } = defineMessages({
+  en: {
+    cart: { items },
+    invite:
+      "{to, select, me {Mine} other {{name} has {count, plural, one {# file} other {# files}}}}",
+  },
+  ru: {
+    cart: { items: "{count, plural, one {# файл} few {# файла} many {# файлов} other {# файла}}" },
+  },
+});
+const { t, m } = getI18n(messages, "en", icu);
+
+it("infers exact parameter names, even for paths, nested branches and explicit generics", () => {
+  const config = defineI18nConfig({
+    locales: { en: { name: "English" } },
+    defaultLocale: "en",
+    interpolationFormat: icu,
+  });
+  const explicit = getI18n<typeof messages, "en">(messages, "en", config.interpolationFormat);
+  expectTypeOf<Parameters<typeof explicit.t<"invite">>[1]>().toEqualTypeOf<{
+    to: string;
+    name: string | number;
+    count: number;
+  }>();
+  // @ts-expect-error Missing plural argument.
+  expect(() => t(m.cart.items)).toThrow("Missing interpolation parameter: count");
+  // @ts-expect-error Not a number.
+  expect(() => t("cart.items", { count: "3" })).toThrow(TypeError);
+  // @ts-expect-error The nested argument is misspelled.
+  expect(() => t("invite", { to: "other", name: "Ada", cout: 1 })).toThrow("count");
+});
+
+it("leaves default and all four existing modes alone", () => {
+  for (const mode of [undefined, "none", "legacy", "intl", "double"] as const) {
+    const literal = "'' {count, plural, one {# item} other {# items}}";
+    expect(getI18n(messages, "en", mode).t(literal)).toBe(literal);
+  }
+});
+
+it("ignores quoted placeholders but retains real keys after long text and nested choices", () => {
+  const line =
+    "A long line of ordinary text without an argument or quote to skip during inference. ";
+  const paragraph = `${line}${line}${line}${line}${line}${line}` as const;
+  const long =
+    `${paragraph}${paragraph}${paragraph}{ n , plural , other {'#{hidden}' #}} {end}` as const;
+  expectTypeOf<Parameters<typeof t<typeof long>>[1]>().toEqualTypeOf<{
+    n: number;
+    end: string | number;
+  }>();
+  expect(t(long, { n: 2, end: "!" })).toMatch(/#\{hidden\} 2 !$/);
+  expect(t("Don''t '{quote}' {name}", { name: "Sam" })).toBe("Don't {quote} Sam");
+  const dynamic: string = "cart.items";
+  expect(() => t(dynamic)).toThrow("Missing interpolation parameter: count");
+});

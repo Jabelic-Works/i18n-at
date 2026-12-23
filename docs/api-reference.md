@@ -295,7 +295,9 @@ interface I18nConfig<TLocales extends Record<string, LocaleConfig>> {
 Type for supported interpolation formats.
 
 ```typescript
-type InterpolationFormat = "none" | "intl" | "legacy" | "double";
+import type { icu } from "i18n-at/icu";
+
+type InterpolationFormat = "none" | "intl" | "legacy" | "double" | typeof icu;
 // "none" = no interpolation
 // "intl" = {$name} format
 // "legacy" = {name} format

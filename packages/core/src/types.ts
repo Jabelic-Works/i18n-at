@@ -1,3 +1,4 @@
+import type { IcuArgument, IcuArguments, IcuValue } from "./icu-types";
 import type { InterpolationFormat } from "./config";
 
 // メッセージ構造の基本型
@@ -94,9 +95,16 @@ type InterpolationKeys<
       ? PlaceholderNames<Text, "{{", "}}">
       : never;
 
-type TranslationArgs<Names extends string> = [Names] extends [never]
+type TranslationArgs<Names extends string, ICU extends IcuArgument = never> = [
+  Names | ICU[0],
+] extends [never]
   ? [params?: Record<string, string | number>]
-  : [params: Record<Names, string | number>];
+  : [params: { [K in Names | ICU[0]]: IcuValue<ICU, K> }];
+
+type ArgsFor<Text extends string, Format extends InterpolationFormat> = TranslationArgs<
+  InterpolationKeys<Text, Format>,
+  Format extends string ? never : IcuArguments<Text>
+>;
 
 export type TranslateFn<
   K extends string = string,
@@ -104,7 +112,5 @@ export type TranslateFn<
   Format extends InterpolationFormat = "legacy",
 > = <Key extends K | string>(
   key: Key,
-  ...args: string extends Key
-    ? TranslationArgs<never>
-    : TranslationArgs<InterpolationKeys<MessageText<Tree, Key>, Format>>
+  ...args: string extends Key ? TranslationArgs<never> : ArgsFor<MessageText<Tree, Key>, Format>
 ) => string;

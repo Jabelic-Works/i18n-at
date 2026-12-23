@@ -1,0 +1,72 @@
+type Space =
+  | " "
+  | "\t"
+  | "\n"
+  | "\v"
+  | "\f"
+  | "\r"
+  | "\u0085"
+  | "\u200e"
+  | "\u200f"
+  | "\u2028"
+  | "\u2029";
+type Trim<S extends string> = S extends `${Space}${infer T}` | `${infer T}${Space}` ? Trim<T> : S;
+
+type AfterQuote<Text extends string> = Text extends `${string}'${infer Tail}`
+  ? Tail extends `'${infer Rest}`
+    ? AfterQuote<Rest>
+    : Tail
+  : "";
+
+type Choice = "plural" | "select";
+export type IcuArgument = [string, Choice | "simple"];
+
+// Skip prose in one step, so long translations don't exhaust TypeScript's recursion limit.
+type Before<
+  Text extends string,
+  Stop extends string,
+> = Text extends `${infer Prefix}${Stop}${string}` ? Prefix : Text;
+type Literal<Text extends string> = Before<Before<Before<Text, "{">, "}">, "'">;
+
+// In a choice, the first brace after a selector starts a branch, not an
+// argument. Remember the enclosing choices so # is special only inside plural.
+export type IcuArguments<
+  Text extends string,
+  Stack extends string[] = [],
+  InSelectors extends boolean = false,
+  Found extends IcuArgument = never,
+> = Text extends `${Literal<Text>}${infer Char}${infer Rest}`
+  ? InSelectors extends true
+    ? Char extends "}"
+      ? Stack extends [string, ...infer Outer extends string[]]
+        ? IcuArguments<Rest, Outer, false, Found>
+        : Found
+      : IcuArguments<Rest, Stack, Char extends "{" ? false : true, Found>
+    : Char extends "'"
+      ? Rest extends `'${infer Tail}`
+        ? IcuArguments<Tail, Stack, false, Found>
+        : Rest extends `${"{" | "}" | (Stack[0] extends "plural" ? "#" : never)}${string}`
+          ? IcuArguments<AfterQuote<Rest>, Stack, false, Found>
+          : IcuArguments<Rest, Stack, false, Found>
+      : Char extends "{"
+        ? Rest extends `${infer Head}}${infer Tail}`
+          ? Head extends `${infer Name},${infer Kind},${infer Options}`
+            ? IcuArguments<
+                `${Options}}${Tail}`,
+                [Trim<Kind>, ...Stack],
+                true,
+                Found | [Trim<Name>, Trim<Kind> & Choice]
+              >
+            : IcuArguments<Tail, Stack, false, Found | [Trim<Head>, "simple"]>
+          : Found
+        : IcuArguments<Rest, Stack, Char extends "}" ? true : false, Found>
+  : Found;
+
+export type IcuValue<Args extends IcuArgument, K extends string> = K extends Extract<
+  Args,
+  [string, "plural"]
+>[0]
+  ? number
+  : K extends Extract<Args, [string, "select"]>[0]
+    ? string
+    : string | number;
