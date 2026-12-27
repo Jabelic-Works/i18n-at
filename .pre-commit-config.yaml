@@ -1,0 +1,10 @@
+# Setup per clone: install pre-commit and Bash, then run pre-commit install --install-hooks
+# https://pre-commit.com/#install
+repos:
+  - repo: https://github.com/betterleaks/betterleaks
+    rev: bc75d2b1c15aa90276023ec7fd4c61ef5853af76  # v2.0.3
+    hooks:
+      - id: betterleaks
+        language_version: 1.26.3
+        stages: [pre-commit]
+        args: [--silent]
