@@ -1,3 +1,4 @@
+import { icu } from "./icu";
 import { computed, createSSRApp, h } from "vue";
 import { renderToString } from "vue/server-renderer";
 import { expect, expectTypeOf, it } from "vitest";
@@ -46,12 +47,12 @@ it("requires the matching plugin", () => {
   expect(() => createSSRApp({}).use(other).runWithContext(i18n.useI18n)).toThrow("app.use");
 });
 
-it("requires legacy parameters when a forwarded format can be undefined", () => {
-  function translate(format?: "none") {
-    const plugin = createI18n({ messages, locale: "en", interpolationFormat: format });
-    return createSSRApp({}).use(plugin).runWithContext(plugin.useI18n).t;
-  }
+function translate(format?: "none") {
+  const plugin = createI18n({ messages, locale: "en", interpolationFormat: format });
+  return createSSRApp({}).use(plugin).runWithContext(plugin.useI18n).t;
+}
 
+it("requires legacy parameters when a forwarded format can be undefined", () => {
   const t = translate();
   // @ts-expect-error An omitted format defaults to legacy interpolation.
   expect(() => t("home.welcome")).toThrow("Missing interpolation parameter: name");
@@ -89,4 +90,19 @@ it("retains locale and interpolation types and reports missing values at runtime
   createI18n({ messages, locale: "fr" });
   // @ts-expect-error A misspelled setting would silently select legacy interpolation.
   createI18n({ messages, locale: "en", interplationFormat: "none" });
+});
+
+it("reselects ICU plural categories when the Vue locale changes", () => {
+  const items = "{n, plural, one {one} other {many}}";
+  const plugin = createI18n({
+    messages: { en: { items }, ja: { items } },
+    locale: "en",
+    interpolationFormat: icu,
+  });
+  const { t, m, locale } = createSSRApp({}).use(plugin).runWithContext(plugin.useI18n);
+  expect(t(m.value.items, { n: 1 })).toBe("one");
+  locale.value = "ja";
+  expect(t("items", { n: 1 })).toBe("many");
+  // @ts-expect-error ICU counters require numbers.
+  expect(() => t(m.value.items, { n: "1" })).toThrow(TypeError);
 });

@@ -1,3 +1,4 @@
+import type { icu } from "./icu";
 import { useContext } from "react";
 import { LocaleContext } from "./client-provider";
 import type { InterpolationFormat } from "./config";
@@ -28,6 +29,10 @@ export function useI18n<const M extends Messages>(
   messages: M,
   interpolationFormat: "none",
 ): Translator<M[keyof M], "none">;
+export function useI18n<const M extends Messages>(
+  messages: M,
+  interpolationFormat: typeof icu,
+): Translator<M[keyof M], typeof icu>;
 export function useI18n<
   const M extends Messages,
   Format extends InterpolationFormat | undefined = InterpolationFormat | undefined,

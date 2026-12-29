@@ -1,10 +1,14 @@
-// i18n設定を定義するライブラリ関数
+import type { icu } from "./icu";
 
-export type InterpolationFormat = "none" | "intl" | "legacy" | "double";
+export type InterpolationFormat = "none" | "intl" | "legacy" | "double" | typeof icu;
 export const DEFAULT_INTERPOLATION_FORMAT = "legacy" satisfies InterpolationFormat;
 
 export type ResolvedFormat<Format extends InterpolationFormat | undefined> =
-  Format extends undefined ? typeof DEFAULT_INTERPOLATION_FORMAT : Format;
+  Format extends undefined
+    ? typeof DEFAULT_INTERPOLATION_FORMAT
+    : Format extends string
+      ? Extract<InterpolationFormat, Format>
+      : typeof icu;
 
 export interface LocaleConfig {
   name: string; // 表示名
@@ -14,7 +18,7 @@ export interface I18nConfig<TLocales extends Record<string, LocaleConfig>> {
   locales: TLocales;
   defaultLocale: keyof TLocales;
   fallbackLocale?: keyof TLocales;
-  interpolationFormat?: InterpolationFormat; // 'none' = no interpolation, 'intl' = {$name}, 'legacy' = {name}, 'double' = {{name}}
+  interpolationFormat?: InterpolationFormat;
 }
 
 export type ConfigFormat<Input> = Input extends {

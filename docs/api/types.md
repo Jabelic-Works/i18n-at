@@ -69,7 +69,9 @@ Complete i18n configuration.
 ### InterpolationFormat
 
 ```typescript
-type InterpolationFormat = "none" | "intl" | "legacy" | "double";
+import type { icu } from "i18n-at/icu";
+
+type InterpolationFormat = "none" | "intl" | "legacy" | "double" | typeof icu;
 ```
 
 Supported interpolation formats.

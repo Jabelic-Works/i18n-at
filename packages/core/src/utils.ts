@@ -24,7 +24,7 @@ const placeholders = {
 export function interpolateMessage(
   text: string,
   params?: Record<string, string | number>,
-  format: InterpolationFormat = DEFAULT_INTERPOLATION_FORMAT,
+  format: Extract<InterpolationFormat, string> = DEFAULT_INTERPOLATION_FORMAT,
 ): string {
   if (format === "none" || !text.includes("{")) return text;
 

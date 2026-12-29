@@ -22,6 +22,11 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
+    "./icu": {
+      "require": "./dist/icu.cjs",
+      "types": "./dist/icu.d.ts",
+      "import": "./dist/icu.js"
+    },
     "./solid": {
       "require": "./dist/solid.cjs",
       "types": "./dist/solid.d.ts",
