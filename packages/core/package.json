@@ -85,7 +85,7 @@
     "tsdown": "^0.23.11",
     "typescript": "^7.1.2",
     "vitest": "5.1.2",
-    "vize": "0.921.0",
+    "vize": "0.935.0",
     "vue": "^3.5.48"
   },
   "repository": {
