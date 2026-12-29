@@ -16,7 +16,16 @@ describe("ICU caches", () => {
     expect(get("second")).toBe(second);
   });
 
-  it("evicts the least recently used entry at capacity", () => {
+  it("keeps both entries when the newest entry is read again at capacity", () => {
+    const get = cached(2, (key) => ({ key }));
+    const first = get("first");
+    const second = get("second");
+
+    expect(get("second")).toBe(second);
+    expect(get("first")).toBe(first);
+  });
+
+  it("evicts the least recently used entry when a third key is added", () => {
     const get = cached(2, (key) => ({ key }));
     const first = get("first");
     const second = get("second");
