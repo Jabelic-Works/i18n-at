@@ -62,11 +62,9 @@ export type IcuArguments<
         : IcuArguments<Rest, Stack, Char extends "}" ? true : false, Found>
   : Found;
 
-export type IcuValue<Args extends IcuArgument, K extends string> = K extends Extract<
-  Args,
-  [string, "plural"]
->[0]
-  ? number
-  : K extends Extract<Args, [string, "select"]>[0]
-    ? string
-    : string | number;
+type KeysFor<Args extends IcuArgument, Kind extends Choice> = Extract<Args, [string, Kind]>[0];
+
+// Every use must accept the same value. A plural and a select cannot share a key.
+export type IcuValue<Args extends IcuArgument, K extends string> =
+  (K extends KeysFor<Args, "plural"> ? number : string | number) &
+  (K extends KeysFor<Args, "select"> ? string : string | number);

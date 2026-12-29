@@ -6,7 +6,9 @@ export const DEFAULT_INTERPOLATION_FORMAT = "legacy" satisfies InterpolationForm
 export type ResolvedFormat<Format extends InterpolationFormat | undefined> =
   Format extends undefined
     ? typeof DEFAULT_INTERPOLATION_FORMAT
-    : Extract<InterpolationFormat, Format>;
+    : Format extends string
+      ? Extract<InterpolationFormat, Format>
+      : typeof icu;
 
 export interface LocaleConfig {
   name: string; // 表示名

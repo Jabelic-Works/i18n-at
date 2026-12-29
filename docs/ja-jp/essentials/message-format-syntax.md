@@ -165,6 +165,8 @@ TypeScript が文言を特定できる場合は、**どれか1つの分岐にし
 - `plural` の引数（`count`）には数値を渡します。
 - 単純な `{name}` には文字列または数値を渡せます。数値は現在のロケールに合わせて表示されます。
 
+同じ文の `plural` と `select` には、`count` と `status` のように別々の引数名を使います。同じ名前にすると、数値と文字列の両方を満たす値がないため、TypeScript はその引数の型を `never` と推論します。
+
 実行時は選ばれた分岐の引数だけを読みます。たとえば JavaScript で `en.t(upload, { status: "failed" })` を呼ぶと、`name` や `count` を省略しても `"Upload failed"` と表示されます。
 
 | 症状 | 原因と対処 |

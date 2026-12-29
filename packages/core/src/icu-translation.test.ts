@@ -57,3 +57,31 @@ it("ignores quoted placeholders but retains real keys after long text and nested
   const dynamic: string = "cart.items";
   expect(() => t(dynamic)).toThrow("Missing interpolation parameter: count");
 });
+
+it("requires compatible types when an argument is reused", () => {
+  const plural = "{n} {n, plural, one {file} other {files}}";
+  const select = "{role} {role, select, admin {access} other {view}}";
+  const conflict = "{x, select, other {item}} {x, plural, other {#}}";
+  expect(t(plural, { n: 2 })).toBe("2 files");
+  expect(t(select, { role: "admin" })).toBe("admin access");
+  expectTypeOf<Parameters<typeof t<typeof plural>>[1]>().toEqualTypeOf<{ n: number }>();
+  expectTypeOf<Parameters<typeof t<typeof select>>[1]>().toEqualTypeOf<{ role: string }>();
+  expectTypeOf<Parameters<typeof t<typeof conflict>>[1]>().toEqualTypeOf<{ x: never }>();
+  // @ts-expect-error A number cannot satisfy the select, even when a plural uses the same key.
+  expect(() => t(conflict, { x: 1 })).toThrow("Expected string for select: x");
+  // @ts-expect-error A string cannot satisfy the plural.
+  expect(() => t(conflict, { x: "one" })).toThrow("Expected number for plural: x");
+});
+
+it("retains the ICU format when the formatter carries application metadata", () => {
+  const config = defineI18nConfig({
+    locales: { en: { name: "English" } },
+    defaultLocale: "en",
+    interpolationFormat: { ...icu, label: "ICU" },
+  });
+  expectTypeOf(config.interpolationFormat).toEqualTypeOf<typeof icu>();
+  const translator = getI18n(messages, "en", config.interpolationFormat);
+  expect(translator.t("cart.items", { count: 2 })).toBe("2 items");
+  // @ts-expect-error Extra properties on the formatter must not disable plural checks.
+  expect(() => translator.t("cart.items", { count: "2" })).toThrow(TypeError);
+});
