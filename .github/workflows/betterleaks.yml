@@ -1,0 +1,36 @@
+name: Betterleaks
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Install Betterleaks
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl -fsSL --retry 3 -o betterleaks.tar.gz https://github.com/betterleaks/betterleaks/releases/download/v2.0.3/betterleaks_2.0.3_linux_x64.tar.gz
+          echo '08300905d9c526a19712779ba05084a734ed9fdcc633da72a8ec4a708a6ba2ac  betterleaks.tar.gz' | sha256sum -c -
+          tar -xzf betterleaks.tar.gz betterleaks
+
+      - name: Scan commits
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          revision=HEAD
+          if [[ -n "$BASE" ]] && git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+            revision="$BASE..HEAD"
+          fi
+          "$RUNNER_TEMP/betterleaks" git --revision="$revision" --include=merges --redact --silent

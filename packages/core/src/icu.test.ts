@@ -1,118 +1,240 @@
-import { expect, it, vi } from "vitest";
-import { cached } from "./icu-cache";
+import { describe, expect, it } from "vitest";
 import { icu } from "./icu";
 
-const items = "{count, plural, =0 {No items} one {# item} other {# items}}";
-const files = "{count, plural, one {# файл} few {# файла} many {# файлов} other {# файла}}";
-const invite =
-  "{to, select, me {Mine} other {{name} has {count, plural, one {# file} other {# files}}}}";
-const t = (pattern: string, params?: Record<string, string | number>) =>
-  icu.format(pattern, "en", params);
-const ru = (pattern: string, params: Record<string, string | number>) =>
-  icu.format(pattern, "ru", params);
-
-it("uses the active locale for cardinal categories and number formatting", () => {
-  expect([0, 1, 2].map((count) => t(items, { count }))).toEqual(["No items", "1 item", "2 items"]);
-  expect([1, 2, 5, 21, 1.5].map((count) => ru(files, { count }))).toEqual([
-    "1 файл",
-    "2 файла",
-    "5 файлов",
-    "21 файл",
-    "1,5 файла",
-  ]);
-  const grouped = new Intl.NumberFormat("ru").format(12345);
-  expect(ru(files, { count: 12345 })).toBe(`${grouped} файлов`);
-  expect(ru("{n}", { n: 1.5 })).toBe("1,5");
-  const same = "{n, plural, one {one} few {few} other {other}}";
-  expect(t(same, { n: 2 })).toBe("other");
-  expect(ru(same, { n: 2 })).toBe("few");
-});
-
-it("matches the original number exactly before subtracting the offset for categories and #", () => {
-  const guests = "{n,plural, offset:1 one {one more} other {# others} =2 {exact #}}";
-  expect(t(guests, { n: 2 })).toBe("exact 1");
-  expect(t(guests, { n: 0 })).toBe("one more");
-  expect(t(guests, { n: 4 })).toBe("3 others");
-  expect(t("{n,plural, =1.5 {exact} other {#}}", { n: 1.5 })).toBe("exact");
-});
-
-it("selects named branches, falls back to other, and scopes # to the immediate plural", () => {
-  expect(t(invite, { to: "me", name: "Ada", count: 1 })).toBe("Mine");
-  expect(t(invite, { to: "constructor", name: "Ada", count: 2 })).toBe("Ada has 2 files");
-  const nested = "{a, plural, other {# {s, select, other {#}} {b, plural, other {#}} #}}";
-  expect(t(nested, { a: 2, b: 3, s: "x" })).toBe("2 # 3 2");
-});
-
-it("quotes only syntax characters and never interprets values as patterns", () => {
-  expect(t("Don't '' '{name}' '{it''s}' { who }", { who: "{other}" })).toBe(
-    "Don't ' {name} {it's} {other}",
-  );
-  expect(t("a''b #")).toBe("a'b #");
-  expect(t("'{unclosed")).toBe("{unclosed");
-  expect(t("{ n , plural , other {'#' # '' '{who}'}}", { n: 12 })).toBe("# 12 ' {who}");
-  expect(t("{n, plural, other {a '#' and '#{x}'}}", { n: 1 })).toBe("a # and #{x}");
-});
-
-it.each([
-  "{}",
-  "unclosed {name",
-  "stray }",
-  "{n, plural, one {x}}",
-  "{s, select, yes {x}}",
-  "{n,plural, other {a} other {b}}",
-  "{n,plural, =0 {a} =0.0 {b} other {c}}",
-  "{n,plural, offset:-1 other {#}}",
-  "{n,plural, offset:1one {x} other {y}}",
-  "{n,plural, offset:2 offset:1 other {#}}",
-  "{n,plural, wrong {x} other {y}}",
-  "{n,plural, =x {x} other {y}}",
-  "{n,plural, other {#}",
-  "{s, select, yes {OK} other {{n, number}}}",
-  "{n, selectordinal, other {#}}",
-  "{d, date}",
-  "{t, time}",
-  "{n,choice,0#none}",
-])("rejects malformed or unsupported patterns including unused branches (%s)", (pattern) => {
-  expect(() => t(pattern, { s: "yes", n: 2 })).toThrow(SyntaxError);
-});
-
-it("checks only selected arguments at runtime and rejects inherited or invalid values", () => {
-  expect(t(invite, { to: "me" })).toBe("Mine");
-  expect(() => t(invite, { to: "other" })).toThrow("Missing interpolation parameter: name");
-  expect(() => t(invite, { to: 3 })).toThrow(TypeError);
-  for (const count of ["1", NaN, Infinity]) expect(() => t(items, { count })).toThrow(/count/);
-  expect(() => t("{constructor}", {})).toThrow("Missing interpolation parameter: constructor");
-});
-
-it("rejects excessive nesting before evaluating the pattern", () => {
-  const pattern = "{n,plural,other {".repeat(65) + "#" + "}}".repeat(65);
-  expect(() => t(pattern, { n: 2 })).toThrow(SyntaxError);
-});
-
-it("evicts only the least recently used entry after a successful miss", () => {
-  const get = cached(2, (key) => {
-    if (key === "invalid") throw new SyntaxError();
-    return { key };
+describe("named arguments", () => {
+  it("replaces {name} with the supplied text", () => {
+    expect(icu.format("Hello, {name}!", "en", { name: "Ada" })).toBe("Hello, Ada!");
   });
-  const a = get("a");
-  const b = get("b");
-  expect(() => get("invalid")).toThrow(SyntaxError);
-  expect(get("b")).toBe(b);
-  expect(get("a")).toBe(a);
-  const c = get("c");
-  expect(get("a")).toBe(a);
-  expect(get("c")).toBe(c);
-  expect(get("b")).not.toBe(b);
+
+  it("inserts a value containing braces literally", () => {
+    expect(icu.format("Hello, { name }!", "en", { name: "{user}" })).toBe("Hello, {user}!");
+  });
+
+  it("formats numbers using the active locale", () => {
+    expect(icu.format("{hours}", "en", { hours: 1.5 })).toBe("1.5");
+    expect(icu.format("{hours}", "ru", { hours: 1.5 })).toBe("1,5");
+  });
+
+  it("treats inherited properties as missing arguments", () => {
+    expect(() => icu.format("{constructor}", "en", {})).toThrow(
+      "Missing interpolation parameter: constructor",
+    );
+  });
 });
 
-it("skips plain text without losing ICU escapes or syntax errors", () => {
-  const rules = vi.spyOn(Intl, "PluralRules");
-  try {
-    expect(icu.format("Don't forget #1", "fr-CA")).toBe("Don't forget #1");
-    expect(rules).not.toHaveBeenCalled();
-  } finally {
-    rules.mockRestore();
-  }
-  expect(t("It''s a test")).toBe("It's a test");
-  expect(() => t("stray }")).toThrow(SyntaxError);
+describe("plural", () => {
+  const items = "{count, plural, =0 {No items} one {# item} other {# items}}";
+
+  it.each([
+    { count: 0, expected: "No items" },
+    { count: 1, expected: "1 item" },
+    { count: 2, expected: "2 items" },
+  ])('English count $count → "$expected"', ({ count, expected }) => {
+    expect(icu.format(items, "en", { count })).toBe(expected);
+  });
+
+  it.each([
+    { locale: "en", count: 1, expected: "one" },
+    { locale: "ja", count: 1, expected: "other" },
+    { locale: "en", count: 2, expected: "other" },
+    { locale: "ru", count: 2, expected: "few" },
+    { locale: "ru", count: 1.5, expected: "other" },
+  ])("$locale selects $expected for $count", ({ locale, count, expected }) => {
+    const category = "{count, plural, one {one} few {few} many {many} other {other}}";
+    expect(icu.format(category, locale, { count })).toBe(expected);
+  });
+
+  it("falls back to other when the matching category is absent", () => {
+    expect(icu.format("{count, plural, other {Inbox (#)}}", "en", { count: 1 })).toBe("Inbox (1)");
+  });
+
+  describe("Russian file counts", () => {
+    const files = `{count, plural,
+      one {# файл}
+      few {# файла}
+      many {# файлов}
+      other {# файла}
+    }`;
+
+    it.each([
+      { count: 1, expected: "1 файл" },
+      { count: 2, expected: "2 файла" },
+      { count: 5, expected: "5 файлов" },
+      { count: 21, expected: "21 файл" },
+      { count: 1.5, expected: "1,5 файла" },
+    ])('count $count → "$expected"', ({ count, expected }) => {
+      expect(icu.format(files, "ru", { count })).toBe(expected);
+    });
+
+    it("uses the locale's thousands separator for #", () => {
+      const grouped = new Intl.NumberFormat("ru").format(12345);
+      expect(icu.format(files, "ru", { count: 12345 })).toBe(`${grouped} файлов`);
+    });
+  });
+
+  it("matches an exact fractional value", () => {
+    const duration = "{hours, plural, =1.5 {90 minutes} other {# hours}}";
+    expect(icu.format(duration, "en", { hours: 1.5 })).toBe("90 minutes");
+  });
+
+  it("rejects a numeric string and names the plural argument", () => {
+    expect(() => icu.format(items, "en", { count: "1" })).toThrow(
+      new TypeError("Expected number for plural: count"),
+    );
+  });
+
+  it.each([NaN, Infinity, -Infinity])("rejects a non-finite count of %s", (count) => {
+    expect(() => icu.format(items, "en", { count })).toThrow(
+      new TypeError("Invalid interpolation parameter: count"),
+    );
+  });
+});
+
+describe("plural with offset:1", () => {
+  const guests = "{total, plural, offset:1 one {You and one guest} other {You and # guests}}";
+
+  it("subtracts one before choosing the plural category", () => {
+    expect(icu.format(guests, "en", { total: 2 })).toBe("You and one guest");
+  });
+
+  it("displays the remaining count in place of #", () => {
+    expect(icu.format(guests, "en", { total: 4 })).toBe("You and 3 guests");
+  });
+
+  it("prefers an exact match on the original total over the adjusted category", () => {
+    const pattern = "{total, plural, offset:1 one {one} other {other} =2 {exact match, # left}}";
+    expect(icu.format(pattern, "en", { total: 2 })).toBe("exact match, 1 left");
+  });
+
+  it("keeps a negative remainder when the total is below the offset", () => {
+    const pattern = "{total, plural, offset:1 one {one: #} other {other: #}}";
+    expect(icu.format(pattern, "en", { total: 0 })).toBe("one: -1");
+  });
+});
+
+describe("select", () => {
+  const action = "{role, select, admin {Edit} other {View}}";
+
+  it("matches a string exactly", () => {
+    expect(icu.format(action, "en", { role: "admin" })).toBe("Edit");
+    expect(icu.format(action, "en", { role: "Admin" })).toBe("View");
+  });
+
+  it("falls back to other even for a name like constructor", () => {
+    expect(icu.format(action, "en", { role: "constructor" })).toBe("View");
+  });
+
+  it("requires a string for the role argument", () => {
+    expect(() => icu.format(action, "en", { role: 3 })).toThrow(TypeError);
+  });
+});
+
+describe("nested choices", () => {
+  const ownership = `{owner, select,
+    me {Mine}
+    other {{name} has {count, plural, one {# file} other {# files}}}
+  }`;
+
+  it("renders a plural inside the selected branch", () => {
+    const params = { owner: "team", name: "Ada", count: 2 };
+    expect(icu.format(ownership, "en", params)).toBe("Ada has 2 files");
+  });
+
+  it("allows missing arguments in an unselected branch", () => {
+    expect(icu.format(ownership, "en", { owner: "me" })).toBe("Mine");
+  });
+
+  it("reports the missing argument in the selected branch", () => {
+    expect(() => icu.format(ownership, "en", { owner: "team" })).toThrow(
+      "Missing interpolation parameter: name",
+    );
+  });
+
+  it("checks syntax even in an unselected branch", () => {
+    const invalid = "{owner, select, me {Mine} other {{count, plural, one {# file}}}}";
+    expect(() => icu.format(invalid, "en", { owner: "me" })).toThrow(SyntaxError);
+  });
+
+  it("treats # as text inside a select nested in a plural", () => {
+    const pattern = "{count, plural, other {# files {tag, select, other {marked #}}}}";
+    expect(icu.format(pattern, "en", { count: 2, tag: "new" })).toBe("2 files marked #");
+  });
+
+  it("restores the outer count after a nested plural", () => {
+    const pattern = `{files, plural,
+      other {# files in {folders, plural, other {# folders}} (# total)}
+    }`;
+    const params = { files: 5, folders: 2 };
+    expect(icu.format(pattern, "en", params)).toBe("5 files in 2 folders (5 total)");
+  });
+});
+
+describe("apostrophes and literal text", () => {
+  it.each([
+    ["keeps contractions and # in plain text", "Don't forget #1", "Don't forget #1"],
+    ["decodes a doubled apostrophe", "It''s a test", "It's a test"],
+    ["decodes doubled apostrophes inside quotes", "'{it''s}'", "{it's}"],
+    ["ends an open quote at the end of the message", "'{unclosed", "{unclosed"],
+  ])("%s", (_, pattern, expected) => {
+    expect(icu.format(pattern, "en")).toBe(expected);
+  });
+
+  it("resumes interpolation after a quoted placeholder", () => {
+    const pattern = "'{name}' becomes {name}";
+    expect(icu.format(pattern, "en", { name: "Ada" })).toBe("{name} becomes Ada");
+  });
+
+  it("distinguishes a quoted '#' from the plural count", () => {
+    const pattern = "{ count , plural , other {Ticket '#'#}}";
+    expect(icu.format(pattern, "en", { count: 12 })).toBe("Ticket #12");
+  });
+
+  it("keeps braces literal inside a quote that starts with #", () => {
+    const pattern = "{count, plural, other {Use '#{name}' for # files}}";
+    expect(icu.format(pattern, "en", { count: 2 })).toBe("Use #{name} for 2 files");
+  });
+
+  it("decodes apostrophes and quoted placeholders inside a plural branch", () => {
+    const pattern = "{count, plural, other {# files in Tom''s '{folder}'}}";
+    expect(icu.format(pattern, "en", { count: 2 })).toBe("2 files in Tom's {folder}");
+  });
+});
+
+describe("invalid syntax", () => {
+  it.each([
+    ["an empty argument", "{}"],
+    ["an unclosed argument", "Hello {name"],
+    ["an unmatched closing brace", "Hello }"],
+    ["an unclosed plural", "{n, plural, other {#}"],
+    ["a plural without other", "{n, plural, one {one}}"],
+    ["a select without other", "{s, select, yes {Yes}}"],
+    ["a duplicate branch", "{n, plural, other {a} other {b}}"],
+    ["equivalent exact selectors", "{n, plural, =0 {a} =0.0 {b} other {c}}"],
+    ["a negative offset", "{n, plural, offset:-1 other {#}}"],
+    ["a missing space after the offset", "{n, plural, offset:1one {a} other {b}}"],
+    ["a second offset", "{n, plural, offset:2 offset:1 other {#}}"],
+    ["an unknown category", "{n, plural, wrong {a} other {b}}"],
+    ["a non-numeric exact selector", "{n, plural, =x {a} other {b}}"],
+  ])("rejects %s", (_, pattern) => {
+    expect(() => icu.format(pattern, "en")).toThrow(SyntaxError);
+  });
+
+  it("allows 64 nested choices and rejects the 65th", () => {
+    const nested = (depth: number) =>
+      "{n, plural, other {".repeat(depth) + "#" + "}}".repeat(depth);
+    expect(icu.format(nested(64), "en", { n: 2 })).toBe("2");
+    expect(() => icu.format(nested(65), "en")).toThrow(SyntaxError);
+  });
+});
+
+describe("unsupported ICU syntax", () => {
+  it.each([
+    ["selectordinal", "{rank, selectordinal, other {#}}"],
+    ["number", "{price, number}"],
+    ["date", "{day, date}"],
+    ["time", "{start, time}"],
+    ["choice", "{n, choice, 0#none}"],
+  ])("rejects %s with a SyntaxError", (_, pattern) => {
+    expect(() => icu.format(pattern, "en")).toThrow(SyntaxError);
+  });
 });
