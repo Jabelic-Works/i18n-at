@@ -1,0 +1,18 @@
+# Reviewed Git blobs in order: README.md, packages/core/README.md, and
+# docs/advanced-usage.md (also committed as docs/__advanced-usage.md).
+# Editing a file changes its blob ID, so the same text is checked again.
+filter = '''
+finding.rule_id == "generic-password" &&
+attributes["git.blob_sha"] in [
+  "70dc86de2eb8b7f552e0b3ee1fadb53d302f66fe",
+  "c6e11dc01261beb3325f4b19807385453712e6b3",
+  "a70dc66c23a973d03ab40824bf2b7b9ce6136621"
+] &&
+finding.secret in [
+  "Password", "Confirm Password", "Forgot Password?",
+  "パスワード", "パスワード確認", "パスワードを忘れた方はこちら"
+]
+'''
+
+[extend]
+useDefault = true

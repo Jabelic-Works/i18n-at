@@ -33,4 +33,5 @@ jobs:
           if [[ -n "$BASE" ]] && git cat-file -e "$BASE^{commit}" 2>/dev/null; then
             revision="$BASE..HEAD"
           fi
-          "$RUNNER_TEMP/betterleaks" git --revision="$revision" --include=merges --redact --silent
+          "$RUNNER_TEMP/betterleaks" git --config .betterleaks.toml \
+            --revision="$revision" --include=merges --redact --silent
