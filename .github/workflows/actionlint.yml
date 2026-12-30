@@ -4,12 +4,14 @@ on:
   push:
     paths:
       - ".github/workflows/**"
+      - ".github/actionlint.yaml"
       - "scripts/**"
       - "package.json"
       - "pnpm-lock.yaml"
   pull_request:
     paths:
       - ".github/workflows/**"
+      - ".github/actionlint.yaml"
       - "scripts/**"
       - "package.json"
       - "pnpm-lock.yaml"
@@ -19,7 +21,7 @@ permissions:
 
 jobs:
   actionlint:
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-2vcpu-ubuntu-2604
 
     steps:
       - name: Checkout repository
@@ -33,7 +35,7 @@ jobs:
           args: -color
 
   release-check:
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-2vcpu-ubuntu-2604
     permissions:
       contents: read
     steps:

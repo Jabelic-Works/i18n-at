@@ -5,7 +5,7 @@ on:
 
 jobs:
   nextjs-app:
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-2vcpu-ubuntu-2604
 
     steps:
       - name: Checkout repository
@@ -53,7 +53,7 @@ jobs:
           test -f .next/BUILD_ID
 
   nuxt-app:
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-2vcpu-ubuntu-2604
     env:
       NUXT_TELEMETRY_DISABLED: "1"
     steps:
@@ -76,7 +76,7 @@ jobs:
       - run: pnpm --filter nuxt-app check:ssr
 
   vite-solid:
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-2vcpu-ubuntu-2604
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
@@ -98,7 +98,7 @@ jobs:
       - run: pnpm --filter vite-solid-example check:async
 
   vite-react:
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-2vcpu-ubuntu-2604
 
     steps:
       - name: Checkout repository
