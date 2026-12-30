@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   check-changes:
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-2vcpu-ubuntu-2604
     permissions:
       contents: read
       pull-requests: read
@@ -96,7 +96,7 @@ jobs:
     uses: ./.github/workflows/examples-ci.yml
 
   integration-test:
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-2vcpu-ubuntu-2604
     needs: [check-changes, core-ci, docs-ci, examples-ci]
     # A skipped required check can allow a merge even if a dependency failed.
     if: always()
