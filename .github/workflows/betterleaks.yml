@@ -10,10 +10,10 @@ permissions:
 
 jobs:
   scan:
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-2vcpu-ubuntu-2604
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
@@ -33,4 +33,5 @@ jobs:
           if [[ -n "$BASE" ]] && git cat-file -e "$BASE^{commit}" 2>/dev/null; then
             revision="$BASE..HEAD"
           fi
-          "$RUNNER_TEMP/betterleaks" git --revision="$revision" --include=merges --redact --silent
+          "$RUNNER_TEMP/betterleaks" git --config .betterleaks.toml \
+            --revision="$revision" --include=merges --redact --silent

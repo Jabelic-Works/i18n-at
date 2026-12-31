@@ -1,7 +1,9 @@
+import { icu } from "./icu";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it } from "vitest";
 import {
   defineMessages,
+  getI18n,
   I18nClientProvider,
   type Messages,
   useI18n,
@@ -113,4 +115,22 @@ it("allows generic components to forward a dynamic path and optional params", ()
       </I18nClientProvider>,
     ),
   ).toBe("<span>Hello, Ada!</span>");
+});
+
+it("renders nested ICU expressions like the server for the provider locale", () => {
+  const pattern = "{kind, select, cart {{n, plural, few {# товара} other {# товаров}}} other {—}}";
+  const catalog = { en: { items: pattern }, ru: { items: pattern } } as const;
+  const params = { kind: "cart", n: 2 };
+  function Items() {
+    const { t, m } = useI18n<typeof catalog>(catalog, icu);
+    return <span>{t(m.items, params)}</span>;
+  }
+  const server = getI18n(catalog, "ru", icu).t("items", params);
+  expect(server).toBe("2 товара");
+  const html = renderToStaticMarkup(
+    <I18nClientProvider locale="ru">
+      <Items />
+    </I18nClientProvider>,
+  );
+  expect(html).toBe(`<span>${server}</span>`);
 });
