@@ -26,6 +26,6 @@
     "eslint-config-next": "16.5.1",
     "tailwindcss": "^4",
     "typescript": "npm:@typescript/typescript6@6.0.2",
-    "typescript-eslint": "8.71.0"
+    "typescript-eslint": "8.77.0"
   }
 }
