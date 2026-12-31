@@ -104,8 +104,9 @@ it("retains locale and interpolation types and reports missing values at runtime
 
 it("uses the Solid provider locale for ICU messages", () => {
   const items = "{n, plural, one {one} other {many}}";
+  const place = "{rank, selectordinal, two {#nd} other {#}}";
   const solid = createI18n({
-    messages: { en: { items }, ja: { items } },
+    messages: { en: { items, place }, ja: { items, place } },
     locale: "en",
     interpolationFormat: icu,
   });
@@ -115,4 +116,7 @@ it("uses the Solid provider locale for ICU messages", () => {
   };
   expect(render(label, solid.I18nProvider)).toBe("one");
   expect(render(label, solid.I18nProvider, "ja")).toBe("many");
+  const ranking = () => solid.useI18n().t("place", { rank: 2 });
+  expect(render(ranking, solid.I18nProvider)).toBe("2nd");
+  expect(render(ranking, solid.I18nProvider, "ja")).toBe("2");
 });

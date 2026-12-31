@@ -47,4 +47,22 @@ describe("ICU caches", () => {
       rules.mockRestore();
     }
   });
+
+  it("creates cardinal and ordinal rules only when a category is needed and reuses each", () => {
+    const count = "{n, plural, one {# file} other {# files}}";
+    const rank = "{n, selectordinal, =0 {Unranked} two {#nd} other {#th}}";
+    const rules = vi.spyOn(Intl, "PluralRules");
+    try {
+      expect(icu.format(rank, "en-GB", { n: 0 })).toBe("Unranked");
+      expect(rules).not.toHaveBeenCalled();
+      expect(icu.format(count, "en-GB", { n: 2 })).toBe("2 files");
+      expect(rules).toHaveBeenCalledTimes(1);
+      expect(icu.format(rank, "en-GB", { n: 2 })).toBe("2nd");
+      expect(icu.format(count, "en-GB", { n: 22 })).toBe("22 files");
+      expect(icu.format(rank, "en-GB", { n: 22 })).toBe("22nd");
+      expect(rules).toHaveBeenCalledTimes(2);
+    } finally {
+      rules.mockRestore();
+    }
+  });
 });

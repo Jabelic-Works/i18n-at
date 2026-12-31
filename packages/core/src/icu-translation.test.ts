@@ -35,9 +35,35 @@ it("infers exact parameter names, even for paths, nested branches and explicit g
   expect(() => t("invite", { to: "other", name: "Ada", cout: 1 })).toThrow("count");
 });
 
+it("requires a numeric rank for literals, known paths and a catalog spanning locales", () => {
+  const place = "{rank, selectordinal, one {#st} two {#nd} few {#rd} other {#th}}";
+  const catalog = {
+    en: { race: { place } },
+    ja: { race: { place: "第{rank}位" } },
+  } as const;
+  const race = getI18n<typeof catalog>(catalog, "en", icu);
+  expectTypeOf<Parameters<typeof race.t<"race.place">>[1]>().toEqualTypeOf<{ rank: number }>();
+  expect(race.t(race.m.race.place, { rank: 21 })).toBe("21st");
+  // @ts-expect-error A literal ordinal needs its rank.
+  expect(() => t(place)).toThrow("Missing interpolation parameter: rank");
+  // @ts-expect-error The English ordinal requires a number, even though Japanese uses {rank}.
+  expect(() => race.t("race.place", { rank: "2" })).toThrow(TypeError);
+  const dynamic: string = "race.place";
+  expect(() => race.t(dynamic, { rank: "2" })).toThrow(TypeError);
+});
+
+it("uses one number as a rank and a count in the same message", () => {
+  const last = `{n, selectordinal, one {#st} two {#nd} few {#rd} other {#th}} of {n, plural,
+    one {# entry}
+    other {# entries}
+  }`;
+  expect(t(last, { n: 21 })).toBe("21st of 21 entries");
+});
+
 it("leaves default and all four existing modes alone", () => {
   for (const mode of [undefined, "none", "legacy", "intl", "double"] as const) {
-    const literal = "'' {count, plural, one {# item} other {# items}}";
+    const literal =
+      "'' {count, plural, one {# item} other {# items}} {n, selectordinal, other {No. #}}";
     expect(getI18n(messages, "en", mode).t(literal)).toBe(literal);
   }
 });

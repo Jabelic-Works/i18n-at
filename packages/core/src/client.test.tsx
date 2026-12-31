@@ -134,3 +134,22 @@ it("renders nested ICU expressions like the server for the provider locale", () 
   );
   expect(html).toBe(`<span>${server}</span>`);
 });
+
+it("renders the same ordinal as the server using the React provider locale", () => {
+  const place = "{rank, selectordinal, two {#nd} other {#}}";
+  const catalog = { en: { place }, ja: { place } } as const;
+  function Place() {
+    const { t } = useI18n(catalog, icu);
+    return <span>{t("place", { rank: 2 })}</span>;
+  }
+  for (const locale of ["en", "ja"] as const) {
+    const server = getI18n(catalog, locale, icu).t("place", { rank: 2 });
+    expect(server).toBe(locale === "en" ? "2nd" : "2");
+    const html = renderToStaticMarkup(
+      <I18nClientProvider locale={locale}>
+        <Place />
+      </I18nClientProvider>,
+    );
+    expect(html).toBe(`<span>${server}</span>`);
+  }
+});

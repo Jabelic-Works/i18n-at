@@ -98,7 +98,7 @@ export const i18nConfig = defineI18nConfig({
 - `"intl"`: `{$name}` - Current i18n-at format (recommended)
 - `"double"`: `{{name}}` - Double brace format
 - `"none"`: No interpolation support
-- Import [`icu`](./message-format-syntax#icu-messageformat-1) from `i18n-at/icu` for plural and select expressions.
+- Import [`icu`](./message-format-syntax#icu-messageformat-1) from `i18n-at/icu` for `plural`, `selectordinal` and `select` expressions.
 
 ## Generated Properties
 

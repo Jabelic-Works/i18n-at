@@ -112,6 +112,75 @@ describe("plural with offset:1", () => {
   });
 });
 
+describe("selectordinal", () => {
+  const place = "{rank, selectordinal, one {#st} two {#nd} few {#rd} other {#th}}";
+
+  it.each([
+    [1, "1st"],
+    [2, "2nd"],
+    [3, "3rd"],
+    [4, "4th"],
+    [11, "11th"],
+    [12, "12th"],
+    [13, "13th"],
+    [21, "21st"],
+    [22, "22nd"],
+    [23, "23rd"],
+    [101, "101st"],
+  ])('English rank %i → "%s"', (rank, expected) => {
+    expect(icu.format(place, "en-US", { rank })).toBe(expected);
+  });
+
+  it("uses the Japanese other branch even for first place", () => {
+    const ranking = "{rank, selectordinal, one {unexpected} other {第#位}}";
+    expect(icu.format(ranking, "ja-JP", { rank: 1 })).toBe("第1位");
+    expect(icu.format(ranking, "ja-JP", { rank: 2 })).toBe("第2位");
+  });
+
+  it("falls back to other when the matching ordinal category is absent", () => {
+    const label = "{rank, selectordinal, one {#st} other {Place #}}";
+    expect(icu.format(label, "en", { rank: 2 })).toBe("Place 2");
+  });
+
+  it("formats # using the locale's grouping rules for four-digit ranks", () => {
+    const pattern = "{rank, selectordinal, other {Puesto #}}";
+    const number = new Intl.NumberFormat("es-ES").format(1001);
+    expect(icu.format(pattern, "es-ES", { rank: 1001 })).toBe(`Puesto ${number}`);
+  });
+
+  describe("ranking guests after the host", () => {
+    const guests = "{n, selectordinal, offset:1 =1 {host} one {#st} two {#nd} other {'#' #th}}";
+
+    it("matches the host before subtracting the offset", () => {
+      expect(icu.format(guests, "en", { n: 1 })).toBe("host");
+    });
+
+    it("uses the adjusted rank for both the suffix and #", () => {
+      expect(icu.format(guests, "en", { n: 2 })).toBe("1st");
+      expect(icu.format(guests, "en", { n: 3 })).toBe("2nd");
+    });
+
+    it("keeps a quoted '#' literal next to the adjusted rank", () => {
+      expect(icu.format(guests, "en", { n: 5 })).toBe("# 4th");
+    });
+  });
+
+  it("requires the rank even when a branch contains no placeholders", () => {
+    const label = "{rank, selectordinal, one {First} other {Next}}";
+    expect(() => icu.format(label, "en")).toThrow("Missing interpolation parameter: rank");
+  });
+
+  it("rejects a numeric string and names the ordinal argument", () => {
+    expect(() => icu.format(place, "en", { rank: "2" })).toThrow(
+      new TypeError("Expected number for selectordinal: rank"),
+    );
+  });
+
+  it.each([NaN, Infinity, -Infinity])("rejects a non-finite rank of %s", (rank) => {
+    expect(() => icu.format(place, "en", { rank })).toThrow(TypeError);
+  });
+});
+
 describe("select", () => {
   const action = "{role, select, admin {Edit} other {View}}";
 
@@ -167,6 +236,29 @@ describe("nested choices", () => {
     const params = { files: 5, folders: 2 };
     expect(icu.format(pattern, "en", params)).toBe("5 files in 2 folders (5 total)");
   });
+
+  it("keeps # literal in a nested select and resumes the rank afterwards", () => {
+    const result = `{rank, selectordinal,
+      two {{team, select, red {Team #1} other {Team #2}} finished #nd}
+      other {{name} finished in place #}
+    }`;
+    expect(icu.format(result, "en", { rank: 2, team: "red" })).toBe("Team #1 finished 2nd");
+  });
+
+  it("restores the outer count after an ordinal branch", () => {
+    const result = "{total, plural, other {{rank, selectordinal, two {#nd} other {#th}} of #}}";
+    expect(icu.format(result, "en", { total: 12, rank: 2 })).toBe("2nd of 12");
+  });
+
+  it("keeps braces literal in an ordinal quote starting with #", () => {
+    const pattern = "{rank, selectordinal, other {'#{hidden}' # for {name}}}";
+    expect(icu.format(pattern, "en", { rank: 7, name: "Ada" })).toBe("#{hidden} 7 for Ada");
+  });
+
+  it("checks ordinal syntax even in an unselected branch", () => {
+    const pattern = "{status, select, pending {Pending} other {{rank, selectordinal, one {#st}}}}";
+    expect(() => icu.format(pattern, "en", { status: "pending" })).toThrow(SyntaxError);
+  });
 });
 
 describe("apostrophes and literal text", () => {
@@ -207,6 +299,9 @@ describe("invalid syntax", () => {
     ["an unmatched closing brace", "Hello }"],
     ["an unclosed plural", "{n, plural, other {#}"],
     ["a plural without other", "{n, plural, one {one}}"],
+    ["a selectordinal without other", "{n, selectordinal, one {first}}"],
+    ["an unknown ordinal category", "{n, selectordinal, first {#st} other {#}}"],
+    ["a negative ordinal offset", "{n, selectordinal, offset:-1 other {#}}"],
     ["a select without other", "{s, select, yes {Yes}}"],
     ["a duplicate branch", "{n, plural, other {a} other {b}}"],
     ["equivalent exact selectors", "{n, plural, =0 {a} =0.0 {b} other {c}}"],
@@ -229,7 +324,7 @@ describe("invalid syntax", () => {
 
 describe("unsupported ICU syntax", () => {
   it.each([
-    ["selectordinal", "{rank, selectordinal, other {#}}"],
+    ["ordinal", "{rank, ordinal}"],
     ["number", "{price, number}"],
     ["date", "{day, date}"],
     ["time", "{start, time}"],

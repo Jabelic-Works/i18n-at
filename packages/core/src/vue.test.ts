@@ -92,17 +92,20 @@ it("retains locale and interpolation types and reports missing values at runtime
   createI18n({ messages, locale: "en", interplationFormat: "none" });
 });
 
-it("reselects ICU plural categories when the Vue locale changes", () => {
+it("reselects cardinal and ordinal categories when the Vue locale changes", () => {
   const items = "{n, plural, one {one} other {many}}";
+  const place = "{rank, selectordinal, two {#nd} other {#}}";
   const plugin = createI18n({
-    messages: { en: { items }, ja: { items } },
+    messages: { en: { items, place }, ja: { items, place } },
     locale: "en",
     interpolationFormat: icu,
   });
   const { t, m, locale } = createSSRApp({}).use(plugin).runWithContext(plugin.useI18n);
   expect(t(m.value.items, { n: 1 })).toBe("one");
+  expect(t(m.value.place, { rank: 2 })).toBe("2nd");
   locale.value = "ja";
   expect(t("items", { n: 1 })).toBe("many");
+  expect(t("place", { rank: 2 })).toBe("2");
   // @ts-expect-error ICU counters require numbers.
   expect(() => t(m.value.items, { n: "1" })).toThrow(TypeError);
 });
