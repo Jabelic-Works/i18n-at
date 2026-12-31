@@ -94,6 +94,16 @@ In the [main ruleset](https://github.com/Jabelic-Works/i18n-at/rules/7569557), e
 
 [Main CI](https://github.com/Jabelic-Works/i18n-at/actions/workflows/main-ci.yml) runs `integration-test` on every PR. It requires successful change detection and all applicable jobs to pass. When another PR lands, update the branch and wait for a fresh result. Two dependency updates can each pass in isolation and still introduce duplicate keys when their lockfile changes are combined.
 
+## Secret scanning
+
+Betterleaks scans the commit range on pushes and pull requests. A new branch or a rebase can leave the previous commit unavailable, in which case the scan covers the full history reachable from `HEAD`. To reproduce that scan locally, run Betterleaks 2.0.3 from the root of a full clone.
+
+```sh
+betterleaks git --config .betterleaks.toml --revision=HEAD --include=merges --redact --silent
+```
+
+The configuration keeps the default rules and filters six translated form labels only in three reviewed versions of the example files. A change to any of those files gives it a new Git blob ID and the filter no longer matches.
+
 # Releasing i18n-at
 
 Only `packages/core` is published. [npm](https://www.npmjs.com/package/i18n-at) records the public version. A green Main CI run alone does not confirm publication.
