@@ -50,14 +50,14 @@ getI18n(messages, "ja", "intl").t("例は {{$name}} です"); // "例は {{$name
 ファイル一覧の見出しを例に、同じ `count` から言語ごとに異なる文を作ってみましょう。日本語では 0 件のときだけ文を変え、英語ではさらに `file` と `files` を使い分けます。
 
 ::: info 対応バージョン
-`i18n-at/icu` を含むバージョンが必要です。0.5.0 以前には含まれていません。
+`i18n-at/mf1` を含むバージョンが必要です。0.5.0 以前には含まれていません。
 :::
 
-`i18n-at/icu` からインポートした `icu` を `getI18n` の第3引数に渡します。文字列の `"icu"` を渡すと型エラーになります。従来の形式だけを使うアプリには ICU パーサーが入りません。
+`i18n-at/mf1` からインポートした `mf1` を `getI18n` の第3引数に渡します。文字列の `"mf1"` を渡すと型エラーになります。従来の形式だけを使うアプリには MF1 のパーサーが入りません。
 
 ```ts
 import { defineMessages, getI18n } from "i18n-at";
-import { icu } from "i18n-at/icu";
+import { mf1 } from "i18n-at/mf1";
 
 const { messages } = defineMessages({
   ja: {
@@ -71,12 +71,12 @@ const { messages } = defineMessages({
   },
 });
 
-const ja = getI18n(messages, "ja", icu);
-const en = getI18n(messages, "en", icu);
+const ja = getI18n(messages, "ja", mf1);
+const en = getI18n(messages, "en", mf1);
 
 ja.t(ja.m.files, { count: 0 }); // "ファイルはありません"
 en.t(en.m.files, { count: 1 }); // "1 file"
-getI18n(messages, "ru", icu).t("files", { count: 2 }); // "2 файла"
+getI18n(messages, "ru", mf1).t("files", { count: 2 }); // "2 файла"
 ```
 
 ### 数に応じて切り替える plural {#分岐の選び方}
@@ -209,18 +209,18 @@ en.t("{price, number, ::currency/JPY}", { price: 1234 }); // "¥1,234"
 
 ### 日付・時刻とサーバーレンダリング
 
-Unix 時刻を **ミリ秒単位の数値** で渡します。`date` と `time` には `short`、`medium`、`long`、`full` を指定でき、省略時は `medium` になります。`icu` は常に UTC を使います。別のタイムゾーンで表示するときは `createIcu` で指定します。
+Unix 時刻を **ミリ秒単位の数値** で渡します。`date` と `time` には `short`、`medium`、`long`、`full` を指定でき、省略時は `medium` になります。`mf1` は常に UTC を使います。別のタイムゾーンで表示するときは `createMf1` で指定します。
 
 ```ts
 import { getI18n } from "i18n-at";
-import { createIcu, icu } from "i18n-at/icu";
+import { createMf1, mf1 } from "i18n-at/mf1";
 
 const events = { en: { day: "{at, date, long}" }, ja: { hour: "{at, time, short}" } } as const;
 const at = Date.UTC(2026, 11, 30, 15, 30);
-const tokyo = createIcu({ timeZone: "Asia/Tokyo" });
-getI18n(events, "en", icu).t("day", { at }); // "December 30, 2026"
+const tokyo = createMf1({ timeZone: "Asia/Tokyo" });
+getI18n(events, "en", mf1).t("day", { at }); // "December 30, 2026"
 getI18n(events, "en", tokyo).t("day", { at }); // "December 31, 2026"
-getI18n(events, "ja", icu).t("hour", { at }); // "15:30"
+getI18n(events, "ja", mf1).t("hour", { at }); // "15:30"
 getI18n(events, "ja", tokyo).t("hour", { at }); // "0:30"
 ```
 
@@ -272,13 +272,13 @@ TypeScript が文言を特定できる場合は、**どれか1つの分岐にし
 
 ### 既存の辞書を ICU に移行する
 
-既存の辞書は1つずつ移行できます。対象の辞書で `{$name}` や <code v-pre>{{name}}</code> を `{name}` に書き換え、文字として表示する波括弧を引用してから、翻訳関数を作る箇所で `icu` を指定します。
+既存の辞書は1つずつ移行できます。対象の辞書で `{$name}` や <code v-pre>{{name}}</code> を `{name}` に書き換え、文字として表示する波括弧を引用してから、翻訳関数を作る箇所で `mf1` を指定します。
 
 | 利用環境 | ICU の指定方法 |
 | --- | --- |
-| JavaScript / TypeScript | `getI18n(messages, "ja", icu)` |
-| React | ロケールプロバイダーの内側で `useI18n(messages, icu)` |
-| Vue / Solid | `createI18n({ messages, locale: "ja", interpolationFormat: icu })` |
+| JavaScript / TypeScript | `getI18n(messages, "ja", mf1)` |
+| React | ロケールプロバイダーの内側で `useI18n(messages, mf1)` |
+| Vue / Solid | `createI18n({ messages, locale: "ja", interpolationFormat: mf1 })` |
 
 `choice`、`spellout`、単独で序数を整形する `ordinal`、`duration`、任意の書式パターンは未対応です。
 

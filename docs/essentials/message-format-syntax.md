@@ -44,11 +44,11 @@ const { messages } = defineMessages({
 
 The “1” refers to the original MessageFormat syntax (MF1) described in the [ICU User Guide](https://unicode-org.github.io/icu/userguide/format_parse/messages/). i18n-at supports [a subset of MF1](#supported-syntax).
 
-Use the optional `icu` formatter for counts, rankings, named choices, numbers, dates and times. It requires a build that exports `i18n-at/icu`. Versions through 0.5.0 do not include it.
+Use the optional `mf1` formatter for counts, rankings, named choices, numbers, dates and times. It requires a build that exports `i18n-at/mf1`. Versions through 0.5.0 do not include it.
 
 ```ts
 import { defineMessages, getI18n } from "i18n-at";
-import { icu } from "i18n-at/icu";
+import { mf1 } from "i18n-at/mf1";
 
 const { messages } = defineMessages({
   en: {
@@ -61,13 +61,13 @@ const { messages } = defineMessages({
   },
 });
 
-const { t, m } = getI18n(messages, "en", icu);
+const { t, m } = getI18n(messages, "en", mf1);
 t(m.files, { count: 0 }); // "No files"
 t(m.owner, { role: "guest", name: "Ada" }); // "Ada's files"
-getI18n(messages, "ru", icu).t("files", { count: 2 }); // "2 файла"
+getI18n(messages, "ru", mf1).t("files", { count: 2 }); // "2 файла"
 ```
 
-In React, use `useI18n(messages, icu)` inside the locale provider. In Vue or Solid, pass `interpolationFormat: icu` to `createI18n`. Import `icu` where you create the translator so apps that use only the existing formats skip the parser.
+In React, use `useI18n(messages, mf1)` inside the locale provider. In Vue or Solid, pass `interpolationFormat: mf1` to `createI18n`. Pass the imported `mf1` object. The string `"mf1"` is a type error. Apps that use only the built-in formats skip the MF1 parser.
 
 ### Choosing a branch
 
@@ -115,18 +115,18 @@ The formatter accepts three ASCII letters and normalizes them to uppercase. It c
 
 ### Dates, times and server rendering
 
-Pass a Unix timestamp in **milliseconds** as a number. Both `date` and `time` accept `short`, `medium`, `long` and `full`. Omitting the style selects `medium`. The built-in `icu` formatter always uses UTC. Choose a different time zone per formatter with `createIcu`.
+Pass a Unix timestamp in **milliseconds** as a number. Both `date` and `time` accept `short`, `medium`, `long` and `full`. Omitting the style selects `medium`. The built-in `mf1` formatter always uses UTC. Choose a different time zone per formatter with `createMf1`.
 
 ```ts
 import { getI18n } from "i18n-at";
-import { createIcu, icu } from "i18n-at/icu";
+import { createMf1, mf1 } from "i18n-at/mf1";
 
 const events = { en: { day: "{at, date, long}" }, ja: { hour: "{at, time, short}" } } as const;
 const at = Date.UTC(2026, 11, 30, 15, 30);
-const tokyo = createIcu({ timeZone: "Asia/Tokyo" });
-getI18n(events, "en", icu).t("day", { at }); // "December 30, 2026"
+const tokyo = createMf1({ timeZone: "Asia/Tokyo" });
+getI18n(events, "en", mf1).t("day", { at }); // "December 30, 2026"
 getI18n(events, "en", tokyo).t("day", { at }); // "December 31, 2026"
-getI18n(events, "ja", icu).t("hour", { at }); // "15:30"
+getI18n(events, "ja", mf1).t("hour", { at }); // "15:30"
 getI18n(events, "ja", tokyo).t("hour", { at }); // "0:30"
 ```
 

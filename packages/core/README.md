@@ -41,13 +41,13 @@ Call `getI18n` again when the locale changes. `i18n-at/server` exports the same 
 
 ### ICU MessageFormat 1
 
-Import the optional formatter for [ICU MessageFormat 1](https://i18n-at-docs.jabelic.workers.dev/essentials/message-format-syntax#icu-messageformat-1). Versions through 0.5.0 do not include this entry point.
+Import the optional `mf1` formatter for [ICU MessageFormat 1 (MF1)](https://i18n-at-docs.jabelic.workers.dev/essentials/message-format-syntax#icu-messageformat-1). Versions through 0.5.0 do not include this entry point.
 
 ```ts
 import { getI18n } from "i18n-at";
-import { icu } from "i18n-at/icu";
+import { mf1 } from "i18n-at/mf1";
 
-const { t, m } = getI18n({ en: { files: "{n, plural, one {# file} other {# files}}" } }, "en", icu);
+const { t, m } = getI18n({ en: { files: "{n, plural, one {# file} other {# files}}" } }, "en", mf1);
 t(m.files, { n: 2 }); // "2 files"
 
 const place = "{rank, selectordinal, one {#st} two {#nd} few {#rd} other {#th}}";
@@ -59,7 +59,7 @@ t("{price, number, ::currency/USD}", { price: 1234 }); // "$1,234.00"
 t("{at, date, long}", { at: 1798644600000 }); // "December 30, 2026"
 ```
 
-Dates and times take Unix timestamps in milliseconds. The default zone is UTC. Import `createIcu` from `i18n-at/icu` to pass `createIcu({ timeZone: "Asia/Tokyo" })` to both the server and client.
+Dates and times take Unix timestamps in milliseconds. The default zone is UTC. Import `createMf1` from `i18n-at/mf1` to pass `createMf1({ timeZone: "Asia/Tokyo" })` to both the server and client.
 
 ### Vue (optional)
 
