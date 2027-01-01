@@ -46,6 +46,10 @@ type DefinedConfig<T extends Locales, Input extends ConfigInput<T>> = Omit<
   readonly getLocaleConfig: (locale: keyof T) => T[keyof T];
 };
 
+type FormatterConfig<T extends Locales, F extends typeof mf1> = I18nConfig<T, F> & {
+  interpolationFormat: F;
+};
+
 // Infer complete inputs, but keep string modes when the caller supplies only the locale type.
 export function defineI18nConfig<
   const T extends Locales,
@@ -53,6 +57,10 @@ export function defineI18nConfig<
 >(
   config: ConfigInput<T> & Input & Record<Exclude<keyof Input, keyof ConfigInput<T>>, never>,
 ): DefinedConfig<T, Input>;
+// With an explicit locale type, TypeScript defaults Input instead of inferring it.
+export function defineI18nConfig<const T extends Locales>(
+  config: FormatterConfig<T, typeof mf1>,
+): DefinedConfig<T, FormatterConfig<T, typeof mf1>>;
 // Existing objects may carry application metadata. Infer only the known fields.
 export function defineI18nConfig<
   const T extends Locales,

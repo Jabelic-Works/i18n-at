@@ -113,6 +113,8 @@ describe("config", () => {
         interpolationFormat: mf1,
       };
       expect(defineI18nConfig(explicit).interpolationFormat).toBe(mf1);
+      const explicitMf1 = defineI18nConfig<typeof locales>({ ...config, interpolationFormat: mf1 });
+      expectTypeOf(explicitMf1.interpolationFormat).toEqualTypeOf<typeof mf1>();
       const inferred = defineI18nConfig({ ...config, interpolationFormat: mf1 });
       expectTypeOf(inferred.interpolationFormat).toEqualTypeOf<typeof mf1>();
       expectTypeOf<ExtractConfigLocales<typeof inferred>>().toEqualTypeOf<"en">();
