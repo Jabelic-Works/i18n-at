@@ -82,11 +82,7 @@ Creates i18n configuration objects with type safety and helper functions.
 
 ### Syntax
 
-```typescript
-function defineI18nConfig<T extends Record<string, LocaleConfig>>(
-  config: I18nConfig<T>
-): ConfigResult<T>;
-```
+`defineI18nConfig(config)` infers the locales and interpolation format from the [configuration](./types#i18nconfig). The format defaults to `"legacy"`.
 
 ### Example
 

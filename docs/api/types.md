@@ -56,30 +56,54 @@ Configuration for a single locale.
 ### I18nConfig
 
 ```typescript
-interface I18nConfig<TLocales extends Record<string, LocaleConfig>> {
+interface I18nConfig<
+  TLocales extends Record<string, LocaleConfig>,
+  Format extends TranslationFormat = InterpolationFormat,
+> {
   locales: TLocales;
   defaultLocale: keyof TLocales;
   fallbackLocale?: keyof TLocales;
-  interpolationFormat?: InterpolationFormat;
+  interpolationFormat?: Format;
 }
 ```
 
-Complete i18n configuration.
+`I18nConfig<Locales>` keeps the built-in string modes by default. `defineI18nConfig` infers a formatter when you pass one. Use the second type argument when annotating the configuration yourself.
+
+```ts
+import type { I18nConfig } from "i18n-at";
+import { mf1 } from "i18n-at/mf1";
+
+const locales = { en: { name: "English" } };
+const config: I18nConfig<typeof locales, typeof mf1> = {
+  locales,
+  defaultLocale: "en",
+  interpolationFormat: mf1,
+};
+```
 
 ### InterpolationFormat
 
-```typescript
-import type { mf1 } from "i18n-at/mf1";
-
-type InterpolationFormat = "none" | "intl" | "legacy" | "double" | typeof mf1;
+```ts
+type InterpolationFormat = "none" | "intl" | "legacy" | "double";
 ```
 
-Supported interpolation formats.
+Use this type for functions that accept the built-in string modes. When you pass `"intl" | "none"` to `getI18n` or `useI18n`, even with explicit message types, TypeScript checks only string interpolation.
+
+### TranslationFormat
+
+```ts
+import type { InterpolationFormat } from "i18n-at";
+import type { mf1 } from "i18n-at/mf1";
+
+type TranslationFormat = InterpolationFormat | typeof mf1;
+```
+
+Use this type when accepting both string modes and imported formatters.
 
 ### ExtractLocales
 
 ```typescript
-type ExtractLocales<T> = T extends I18nConfig<infer U> ? keyof U : never;
+type ExtractLocales<T> = T extends I18nConfig<infer U, TranslationFormat> ? keyof U : never;
 ```
 
 Extracts locale union from configuration.
@@ -87,7 +111,7 @@ Extracts locale union from configuration.
 ### ExtractDefaultLocale
 
 ```typescript
-type ExtractDefaultLocale<T> = T extends I18nConfig<infer U>
+type ExtractDefaultLocale<T> = T extends I18nConfig<infer U, TranslationFormat>
   ? T["defaultLocale"]
   : never;
 ```

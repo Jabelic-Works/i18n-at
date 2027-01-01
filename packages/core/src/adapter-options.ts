@@ -1,9 +1,9 @@
-import type { InterpolationFormat } from "./config";
+import type { TranslationFormat } from "./config";
 import type { Messages } from "./types";
 
 export type AdapterOptions<
   M extends Messages,
-  Format extends InterpolationFormat | undefined = InterpolationFormat | undefined,
+  Format extends TranslationFormat | undefined = TranslationFormat | undefined,
 > = {
   messages: M;
   locale: keyof M & string;

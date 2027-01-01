@@ -1,5 +1,11 @@
 import { expect, expectTypeOf, it } from "vitest";
-import { defineI18nConfig, defineMessages, getI18n, type InterpolationFormat } from "./index";
+import {
+  defineI18nConfig,
+  defineMessages,
+  getI18n,
+  type InterpolationFormat,
+  type TranslationFormat,
+} from "./index";
 import { mf1 } from "./mf1";
 
 const items = "{count, plural, =0 {No items} one {# item} other {# items}}";
@@ -78,8 +84,10 @@ it("uses one number as a rank and a count in the same message", () => {
 });
 
 it("accepts the MF1 formatter while keeping its identifier out of string modes", () => {
-  expectTypeOf(mf1).toExtend<InterpolationFormat>();
-  expectTypeOf(mf1.kind).not.toExtend<InterpolationFormat>();
+  expectTypeOf<InterpolationFormat>().toEqualTypeOf<"legacy" | "intl" | "none" | "double">();
+  expectTypeOf(mf1).toExtend<TranslationFormat>();
+  expectTypeOf(mf1).not.toExtend<InterpolationFormat>();
+  expectTypeOf(mf1.kind).not.toExtend<TranslationFormat>();
   expect(mf1.kind).toBe("mf1");
 });
 

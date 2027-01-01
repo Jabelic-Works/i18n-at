@@ -4,6 +4,7 @@ export {
   type LocaleConfig,
   type I18nConfig,
   type InterpolationFormat,
+  type TranslationFormat,
   type ExtractLocales,
   type ExtractDefaultLocale,
   type ExtractConfigLocales,

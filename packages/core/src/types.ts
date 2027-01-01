@@ -1,5 +1,5 @@
 import type { Mf1Argument, Mf1Arguments, Mf1Value } from "./mf1-types";
-import type { InterpolationFormat } from "./config";
+import type { TranslationFormat } from "./config";
 
 // メッセージ構造の基本型
 export interface MessageNode {
@@ -86,7 +86,7 @@ type IntlName<Name extends string> = Name extends `$${infer Key}` ? Exclude<Key,
 
 type InterpolationKeys<
   Text extends string,
-  Format extends InterpolationFormat,
+  Format extends TranslationFormat,
 > = Format extends "legacy"
   ? Exclude<PlaceholderNames<Text, "{", "}">, `$${string}`>
   : Format extends "intl"
@@ -101,7 +101,7 @@ type TranslationArgs<Names extends string, Args extends Mf1Argument = never> = [
   ? [params?: Record<string, string | number>]
   : [params: { [K in Names | Args[0]]: Mf1Value<Args, K> }];
 
-type ArgsFor<Text extends string, Format extends InterpolationFormat> = TranslationArgs<
+type ArgsFor<Text extends string, Format extends TranslationFormat> = TranslationArgs<
   InterpolationKeys<Text, Format>,
   Format extends string ? never : Mf1Arguments<Text>
 >;
@@ -109,7 +109,7 @@ type ArgsFor<Text extends string, Format extends InterpolationFormat> = Translat
 export type TranslateFn<
   K extends string = string,
   Tree extends MessageNode = Record<never, never>,
-  Format extends InterpolationFormat = "legacy",
+  Format extends TranslationFormat = "legacy",
 > = <Key extends K | string>(
   key: Key,
   ...args: string extends Key ? TranslationArgs<never> : ArgsFor<MessageText<Tree, Key>, Format>

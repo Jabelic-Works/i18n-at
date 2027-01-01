@@ -94,6 +94,7 @@ import type {
   LocaleConfig,
   I18nConfig,
   InterpolationFormat,
+  TranslationFormat,
   ExtractLocales,
   ExtractDefaultLocale,
   ExtractConfigLocales,
@@ -279,30 +280,15 @@ interface LocaleConfig {
 
 #### `I18nConfig<TLocales>`
 
-Interface for the main i18n configuration object.
-
-```typescript
-interface I18nConfig<TLocales extends Record<string, LocaleConfig>> {
-  locales: TLocales;
-  defaultLocale: keyof TLocales;
-  fallbackLocale?: keyof TLocales;
-  interpolationFormat?: InterpolationFormat;
-}
-```
+[`I18nConfig<TLocales>`](/api/types#i18nconfig) accepts string modes by default. Use the second type parameter to specify a formatter, or let `defineI18nConfig` infer it.
 
 #### `InterpolationFormat`
 
-Type for supported interpolation formats.
+[`InterpolationFormat`](/api/types#interpolationformat) covers the four built-in modes `"legacy"`, `"intl"`, `"double"` and `"none"`.
 
-```typescript
-import type { mf1 } from "i18n-at/mf1";
+#### `TranslationFormat`
 
-type InterpolationFormat = "none" | "intl" | "legacy" | "double" | typeof mf1;
-// "none" = no interpolation
-// "intl" = {$name} format
-// "legacy" = {name} format
-// "double" = {{name}} format
-```
+[`TranslationFormat`](/api/types#translationformat) also accepts imported formatters such as `mf1` from `i18n-at/mf1`.
 
 ### Message Types
 

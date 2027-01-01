@@ -82,11 +82,7 @@ type MessageType = typeof messages;
 
 ### 構文
 
-```typescript
-function defineI18nConfig<T extends Record<string, LocaleConfig>>(
-  config: I18nConfig<T>
-): ConfigResult<T>;
-```
+`defineI18nConfig(config)` は、[設定](./types#i18nconfig)に指定したロケールと補間形式を推論します。補間形式を省略すると `"legacy"` を返します。
 
 ### 例
 
