@@ -45,7 +45,7 @@ getI18n(messages, "ja", "intl").t("例は {{$name}} です"); // "例は {{$name
 
 ## ICU MessageFormat 1
 
-「1」はメッセージ記法の世代を表します。i18n-at は、[ICU 公式ガイド（英語）](https://unicode-org.github.io/icu/userguide/format_parse/messages/) で紹介されている MessageFormat 1（MF1）の[一部の機能](#対応している記法)に対応しています。後継の [MessageFormat 2（MF2）](https://messageformat.unicode.org/) は未対応です。
+「1」はメッセージ記法の世代を表します。i18n-at は、[ICU 公式ガイド（英語）](https://unicode-org.github.io/icu/userguide/format_parse/messages/) で紹介されている MessageFormat 1（MF1）の[一部の機能](#対応している記法)に対応しています。
 
 ファイル一覧の見出しを例に、同じ `count` から言語ごとに異なる文を作ってみましょう。日本語では 0 件のときだけ文を変え、英語ではさらに `file` と `files` を使い分けます。
 

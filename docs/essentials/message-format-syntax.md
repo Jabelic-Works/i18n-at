@@ -42,7 +42,7 @@ const { messages } = defineMessages({
 
 ## ICU MessageFormat 1
 
-The “1” refers to the original MessageFormat syntax (MF1) described in the [ICU User Guide](https://unicode-org.github.io/icu/userguide/format_parse/messages/). i18n-at supports [a subset of MF1](#supported-syntax). The newer [MessageFormat 2 (MF2)](https://messageformat.unicode.org/) is currently unsupported.
+The “1” refers to the original MessageFormat syntax (MF1) described in the [ICU User Guide](https://unicode-org.github.io/icu/userguide/format_parse/messages/). i18n-at supports [a subset of MF1](#supported-syntax).
 
 Use the optional `icu` formatter for counts, rankings, named choices, numbers, dates and times. It requires a build that exports `i18n-at/icu`. Versions through 0.5.0 do not include it.
 
