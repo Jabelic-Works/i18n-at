@@ -54,6 +54,7 @@ const place = "{rank, selectordinal, one {#st} two {#nd} few {#rd} other {#th}}"
 t(place, { rank: 2 }); // "2nd"
 t(place, { rank: 12 }); // "12th"
 t("{rate, number, percent}", { rate: 0.25 }); // "25%"
+t("{rate, number, ::percent}", { rate: 0.25 }); // "0.25%"
 t("{price, number, ::currency/USD}", { price: 1234 }); // "$1,234.00"
 t("{at, date, long}", { at: 1798644600000 }); // "December 30, 2026"
 ```
