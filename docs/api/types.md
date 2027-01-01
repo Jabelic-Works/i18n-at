@@ -92,8 +92,9 @@ Use this type for functions that accept the built-in string modes. When you pass
 ```ts
 import type { InterpolationFormat } from "i18n-at";
 import type { mf1 } from "i18n-at/mf1";
+import type { mf2 } from "i18n-at/mf2";
 
-type TranslationFormat = InterpolationFormat | typeof mf1;
+type TranslationFormat = InterpolationFormat | typeof mf1 | typeof mf2;
 ```
 
 Use this type when accepting both string modes and imported formatters.

@@ -27,6 +27,11 @@
       "types": "./dist/mf1.d.ts",
       "import": "./dist/mf1.js"
     },
+    "./mf2": {
+      "require": "./dist/mf2.cjs",
+      "types": "./dist/mf2.d.ts",
+      "import": "./dist/mf2.js"
+    },
     "./solid": {
       "require": "./dist/solid.cjs",
       "types": "./dist/solid.d.ts",
@@ -60,11 +65,15 @@
   ],
   "license": "MIT",
   "peerDependencies": {
+    "messageformat": "^4.1.0",
     "react": ">=18.0.0",
     "solid-js": "*",
     "vue": "*"
   },
   "peerDependenciesMeta": {
+    "messageformat": {
+      "optional": true
+    },
     "react": {
       "optional": true
     },

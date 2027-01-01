@@ -1,4 +1,5 @@
 import type { mf1 } from "./mf1";
+import type { mf2 } from "./mf2";
 import { useContext } from "react";
 import { LocaleContext } from "./client-provider";
 import type { InterpolationFormat, TranslationFormat } from "./config";
@@ -33,7 +34,11 @@ export function useI18n<const M extends Messages>(
   messages: M,
   interpolationFormat: typeof mf1,
 ): Translator<M[keyof M], typeof mf1>;
-// With explicit message types a string union must not pick up MF1 arguments.
+export function useI18n<const M extends Messages>(
+  messages: M,
+  interpolationFormat: typeof mf2,
+): Translator<M[keyof M], typeof mf2>;
+// With explicit message types a string union must not pick up formatter arguments.
 export function useI18n<
   const M extends Messages,
   Format extends InterpolationFormat | undefined = InterpolationFormat | undefined,

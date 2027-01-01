@@ -294,3 +294,35 @@ en.t(fileCount, { n: 2 }); // "2 files"
 ```
 
 「10未満」「10以上」のように範囲で分ける場合は、アプリ側で区分を決め、`select` に渡します。`plural` のカテゴリは言語ごとの文法で決まるため、任意の境界値は指定できません。
+
+## MessageFormat 2
+
+[Unicode MessageFormat 2（MF2）](https://messageformat.unicode.org/docs/quick-start/) では、`{$name}` が変数、`{name}` が文字列です。既存の `"intl"` の置換規則は変わりません。MF2 を試すには、`i18n-at/mf2` を公開しているビルドを使い、`npm install messageformat@^4.1.0` で追加のパッケージをインストールします。
+
+次の例では `.input` で件数を数値として扱い、`.match` で英語の複数形の規則に従って表示を選びます。`*` はほかの条件に当てはまらない場合に使います。
+
+```ts
+import { defineMessages, getI18n } from "i18n-at";
+import { mf2 } from "i18n-at/mf2";
+
+const { messages } = defineMessages({
+  en: {
+    files: `.input {$n :number}
+.match $n
+one {{One file}}
+* {{{$n} files}}`,
+  },
+  ja: { files: "{$n :number} 件" },
+});
+
+const { t, m } = getI18n(messages, "en", mf2);
+t(m.files, { n: 1 }); // "One file"
+t("files", { n: 2 }); // "2 files"
+getI18n(messages, "ja", mf2).t("files", { n: 2 }); // "2 件"
+```
+
+React では `useI18n(messages, mf2)`、Vue と Solid では `interpolationFormat: mf2` を指定します。サーバーとクライアントには同じフォーマッターを渡してください。
+
+- TypeScript は全分岐で使う外部変数を要求します。`{$n :number minimumFractionDigits=$digits}` の `$digits` も対象です。`.local` の別名はメッセージ内で計算されます。値は文字列または数値で、キーはフラットに指定します。実行時は変数名を Unicode 正規化しますが、型では表記をそのまま比較するため、変数名は NFC にそろえてください。
+- 右から左に読む言語と混在しても表示順を保てるよう、出力には不可視の方向制御文字が入ることがあります。明示的に無効にする場合は `i18n-at/mf2` から `createMf2` をインポートし、`createMf2({ bidiIsolation: "none" })` を使います。
+- 文字列出力で使える関数は `:string`、`:number`、`:integer`、`:percent`、`:currency`、`:offset` です。構文エラー、マークアップ、未知の関数、書式変換の失敗は例外になります。未登録のパスもメッセージとして解析します。先頭のドットを表示するには <code v-pre>{{.missing}}</code> のようにパターンを囲みます。

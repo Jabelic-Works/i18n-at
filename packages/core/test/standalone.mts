@@ -1,4 +1,5 @@
 import { createMf1, mf1 } from "i18n-at/mf1";
+import type { mf2 } from "i18n-at/mf2";
 import {
   defineMessages,
   getI18n,
@@ -23,6 +24,15 @@ function greeting(format: InterpolationFormat) {
   return getI18n<typeof messages>(messages, "en", format).t("Hello {$name}", { name: "Ada" });
 }
 if (greeting("intl") !== "Hello Ada") throw new Error("Unexpected string interpolation");
+
+// The packed declarations must work even when the optional engine is absent.
+export function formatPrice(format: typeof mf2) {
+  const { t } = getI18n<typeof messages>(messages, "en", format);
+  const price = "{$n :currency currency=$code}";
+  type Params = Parameters<typeof t<typeof price>>[1];
+  const params: string extends keyof Params ? never : Params = { n: 2, code: "USD" };
+  return t(price, params);
+}
 
 for (const formatter of [mf1, tokyoFormat]) {
   formatter satisfies TranslationFormat;

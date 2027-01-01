@@ -103,6 +103,7 @@ export const i18nConfig = defineI18nConfig({
 - `"double"`: `{{name}}` - Double brace format
 - `"none"`: No interpolation support
 - For [ICU MessageFormat 1 (MF1)](./message-format-syntax#icu-messageformat-1), import `mf1` from `i18n-at/mf1` and set `interpolationFormat: mf1`.
+- For [MessageFormat 2 (MF2)](./message-format-syntax#messageformat-2), import `mf2` from `i18n-at/mf2` and set `interpolationFormat: mf2`.
 
 ## Generated Properties
 

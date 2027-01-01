@@ -85,15 +85,16 @@ const config: I18nConfig<typeof locales, typeof mf1> = {
 type InterpolationFormat = "none" | "intl" | "legacy" | "double";
 ```
 
-文字列モードだけを受け取る関数に使います。`getI18n` と `useI18n` では、メッセージ型を明示しても `"intl" | "none"` に MF1 の引数は追加されません。
+文字列モードだけを受け取る関数に使います。`getI18n` と `useI18n` では、メッセージ型を明示しても `"intl" | "none"` には文字列モードの引数だけが適用されます。
 
 ### TranslationFormat
 
 ```ts
 import type { InterpolationFormat } from "i18n-at";
 import type { mf1 } from "i18n-at/mf1";
+import type { mf2 } from "i18n-at/mf2";
 
-type TranslationFormat = InterpolationFormat | typeof mf1;
+type TranslationFormat = InterpolationFormat | typeof mf1 | typeof mf2;
 ```
 
 文字列モードと、インポートしたフォーマッターの両方を受け取る場合に使います。

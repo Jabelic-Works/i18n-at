@@ -1,4 +1,5 @@
 import type { Mf1Argument, Mf1Arguments, Mf1Value } from "./mf1-types";
+import type { Mf2Variables } from "./mf2-types";
 import type { TranslationFormat } from "./config";
 
 // メッセージ構造の基本型
@@ -102,8 +103,8 @@ type TranslationArgs<Names extends string, Args extends Mf1Argument = never> = [
   : [params: { [K in Names | Args[0]]: Mf1Value<Args, K> }];
 
 type ArgsFor<Text extends string, Format extends TranslationFormat> = TranslationArgs<
-  InterpolationKeys<Text, Format>,
-  Format extends string ? never : Mf1Arguments<Text>
+  InterpolationKeys<Text, Format> | (Format extends { kind: "mf2" } ? Mf2Variables<Text> : never),
+  Format extends { kind: "mf1" } ? Mf1Arguments<Text> : never
 >;
 
 export type TranslateFn<
