@@ -1,4 +1,4 @@
-import { icu } from "./icu";
+import { mf1 } from "./mf1";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it } from "vitest";
 import {
@@ -117,15 +117,15 @@ it("allows generic components to forward a dynamic path and optional params", ()
   ).toBe("<span>Hello, Ada!</span>");
 });
 
-it("renders nested ICU expressions like the server for the provider locale", () => {
+it("renders nested MF1 expressions like the server for the provider locale", () => {
   const pattern = "{kind, select, cart {{n, plural, few {# товара} other {# товаров}}} other {—}}";
   const catalog = { en: { items: pattern }, ru: { items: pattern } } as const;
   const params = { kind: "cart", n: 2 };
   function Items() {
-    const { t, m } = useI18n<typeof catalog>(catalog, icu);
+    const { t, m } = useI18n<typeof catalog>(catalog, mf1);
     return <span>{t(m.items, params)}</span>;
   }
-  const server = getI18n(catalog, "ru", icu).t("items", params);
+  const server = getI18n(catalog, "ru", mf1).t("items", params);
   expect(server).toBe("2 товара");
   const html = renderToStaticMarkup(
     <I18nClientProvider locale="ru">
@@ -139,11 +139,11 @@ it("renders the same ordinal as the server using the React provider locale", () 
   const place = "{rank, selectordinal, two {#nd} other {#}}";
   const catalog = { en: { place }, ja: { place } } as const;
   function Place() {
-    const { t } = useI18n(catalog, icu);
+    const { t } = useI18n(catalog, mf1);
     return <span>{t("place", { rank: 2 })}</span>;
   }
   for (const locale of ["en", "ja"] as const) {
-    const server = getI18n(catalog, locale, icu).t("place", { rank: 2 });
+    const server = getI18n(catalog, locale, mf1).t("place", { rank: 2 });
     expect(server).toBe(locale === "en" ? "2nd" : "2");
     const html = renderToStaticMarkup(
       <I18nClientProvider locale={locale}>

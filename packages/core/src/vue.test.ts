@@ -1,4 +1,4 @@
-import { icu } from "./icu";
+import { mf1 } from "./mf1";
 import { computed, createSSRApp, h } from "vue";
 import { renderToString } from "vue/server-renderer";
 import { expect, expectTypeOf, it } from "vitest";
@@ -98,7 +98,7 @@ it("reselects cardinal and ordinal categories when the Vue locale changes", () =
   const plugin = createI18n({
     messages: { en: { items, place }, ja: { items, place } },
     locale: "en",
-    interpolationFormat: icu,
+    interpolationFormat: mf1,
   });
   const { t, m, locale } = createSSRApp({}).use(plugin).runWithContext(plugin.useI18n);
   expect(t(m.value.items, { n: 1 })).toBe("one");
@@ -106,6 +106,6 @@ it("reselects cardinal and ordinal categories when the Vue locale changes", () =
   locale.value = "ja";
   expect(t("items", { n: 1 })).toBe("many");
   expect(t("place", { rank: 2 })).toBe("2");
-  // @ts-expect-error ICU counters require numbers.
+  // @ts-expect-error MF1 counters require numbers.
   expect(() => t(m.value.items, { n: "1" })).toThrow(TypeError);
 });

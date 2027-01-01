@@ -1,6 +1,6 @@
 import { expect, expectTypeOf, it } from "vitest";
-import { defineI18nConfig, defineMessages, getI18n } from "./index";
-import { icu } from "./icu";
+import { defineI18nConfig, defineMessages, getI18n, type InterpolationFormat } from "./index";
+import { mf1 } from "./mf1";
 
 const items = "{count, plural, =0 {No items} one {# item} other {# items}}";
 const { messages } = defineMessages({
@@ -13,13 +13,13 @@ const { messages } = defineMessages({
     cart: { items: "{count, plural, one {# файл} few {# файла} many {# файлов} other {# файла}}" },
   },
 });
-const { t, m } = getI18n(messages, "en", icu);
+const { t, m } = getI18n(messages, "en", mf1);
 
 it("infers exact parameter names, even for paths, nested branches and explicit generics", () => {
   const config = defineI18nConfig({
     locales: { en: { name: "English" } },
     defaultLocale: "en",
-    interpolationFormat: icu,
+    interpolationFormat: mf1,
   });
   const explicit = getI18n<typeof messages, "en">(messages, "en", config.interpolationFormat);
   expectTypeOf<Parameters<typeof explicit.t<"invite">>[1]>().toEqualTypeOf<{
@@ -41,7 +41,7 @@ it("requires a numeric rank for literals, known paths and a catalog spanning loc
     en: { race: { place } },
     ja: { race: { place: "第{rank}位" } },
   } as const;
-  const race = getI18n<typeof catalog>(catalog, "en", icu);
+  const race = getI18n<typeof catalog>(catalog, "en", mf1);
   expectTypeOf<Parameters<typeof race.t<"race.place">>[1]>().toEqualTypeOf<{ rank: number }>();
   expect(race.t(race.m.race.place, { rank: 21 })).toBe("21st");
   // @ts-expect-error A literal ordinal needs its rank.
@@ -55,7 +55,7 @@ it("requires a numeric rank for literals, known paths and a catalog spanning loc
 it("checks explicit number arguments in literals and multilingual paths", () => {
   const size = "{n, number, integer} {label}";
   const catalog = { en: { size }, ja: { size: "{n}{label}" } } as const;
-  const en = getI18n<typeof catalog>(catalog, "en", icu);
+  const en = getI18n<typeof catalog>(catalog, "en", mf1);
   expectTypeOf<Parameters<typeof en.t<"size">>[1]>().toEqualTypeOf<{
     n: number;
     label: string | number;
@@ -75,6 +75,12 @@ it("uses one number as a rank and a count in the same message", () => {
     other {# entries}
   }`;
   expect(t(last, { n: 21 })).toBe("21st of 21 entries");
+});
+
+it("accepts the MF1 formatter while keeping its identifier out of string modes", () => {
+  expectTypeOf(mf1).toExtend<InterpolationFormat>();
+  expectTypeOf(mf1.kind).not.toExtend<InterpolationFormat>();
+  expect(mf1.kind).toBe("mf1");
 });
 
 it("leaves default and all four existing modes alone", () => {
@@ -116,13 +122,13 @@ it("requires compatible types when an argument is reused", () => {
   expect(() => t(conflict, { x: "one" })).toThrow("Expected number for plural: x");
 });
 
-it("retains the ICU format when the formatter carries application metadata", () => {
+it("retains the MF1 format when the formatter carries application metadata", () => {
   const config = defineI18nConfig({
     locales: { en: { name: "English" } },
     defaultLocale: "en",
-    interpolationFormat: { ...icu, label: "ICU" },
+    interpolationFormat: { ...mf1, label: "MF1" },
   });
-  expectTypeOf(config.interpolationFormat).toEqualTypeOf<typeof icu>();
+  expectTypeOf(config.interpolationFormat).toEqualTypeOf<typeof mf1>();
   const translator = getI18n(messages, "en", config.interpolationFormat);
   expect(translator.t("cart.items", { count: 2 })).toBe("2 items");
   // @ts-expect-error Extra properties on the formatter must not disable plural checks.

@@ -198,14 +198,14 @@ function localeFormats(locale: string, timeZone: string) {
 }
 
 /** Format Unix timestamps in milliseconds in a fixed time zone, defaulting to UTC. */
-export function createIcu({ timeZone = "UTC" }: { timeZone?: string } = {}) {
+export function createMf1({ timeZone = "UTC" }: { timeZone?: string } = {}) {
   // Validate once at creation. A formatter owns its locale caches across renders.
   const zone = timeZone === "UTC"
     ? timeZone
     : new Intl.DateTimeFormat("en", { timeZone }).resolvedOptions().timeZone;
   const formatsFor = cached(16, (locale) => localeFormats(locale, zone));
   return {
-    kind: "icu",
+    kind: "mf1",
     format(text: string, locale: string, params: Params = {}) {
       // Braces can start arguments or syntax errors. Doubled apostrophes need decoding.
       if (!/[{}]|''/.test(text)) return text;
@@ -216,5 +216,5 @@ export function createIcu({ timeZone = "UTC" }: { timeZone?: string } = {}) {
   } as const;
 }
 
-/** Pass this formatter to getI18n or a framework adapter to enable ICU MessageFormat 1. */
-export const icu = createIcu();
+/** Pass this formatter to getI18n or a framework adapter to enable ICU MessageFormat 1 (MF1). */
+export const mf1 = createMf1();

@@ -1,4 +1,4 @@
-import { icu } from "./icu";
+import { mf1 } from "./mf1";
 import { createComponent, createRoot, flatten } from "solid-js";
 import { expect, expectTypeOf, it } from "vitest";
 import { defineMessages } from "./define-messages";
@@ -102,13 +102,13 @@ it("retains locale and interpolation types and reports missing values at runtime
   createI18n({ messages, locale: "fr" });
 });
 
-it("uses the Solid provider locale for ICU messages", () => {
+it("uses the Solid provider locale for MF1 messages", () => {
   const items = "{n, plural, one {one} other {many}}";
   const place = "{rank, selectordinal, two {#nd} other {#}}";
   const solid = createI18n({
     messages: { en: { items, place }, ja: { items, place } },
     locale: "en",
-    interpolationFormat: icu,
+    interpolationFormat: mf1,
   });
   const label = () => {
     const { t, m } = solid.useI18n();
