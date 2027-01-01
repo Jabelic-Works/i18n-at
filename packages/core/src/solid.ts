@@ -1,7 +1,7 @@
 import { createComponent, createContext, createSignal, useContext } from "solid-js";
 import type { ContextProviderComponent } from "solid-js";
 import type { AdapterOptions, KnownOptions, StrictOptions } from "./adapter-options";
-import type { ConfigFormat, InterpolationFormat } from "./config";
+import type { ConfigFormat, TranslationFormat } from "./config";
 import { getI18n } from "./translator";
 import type { Messages, TranslateFn } from "./types";
 
@@ -35,7 +35,7 @@ export function createI18n<const M extends Messages, const Input extends Adapter
 ): SolidI18n<M, Input>;
 export function createI18n<
   const M extends Messages,
-  Format extends InterpolationFormat | undefined = undefined,
+  Format extends TranslationFormat | undefined = undefined,
   const Input extends AdapterOptions<M> = AdapterOptions<M, Format>,
 >(options: KnownOptions<M, Input>): SolidI18n<M, Input>;
 export function createI18n<M extends Messages>({

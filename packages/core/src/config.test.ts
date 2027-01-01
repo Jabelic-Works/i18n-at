@@ -1,4 +1,5 @@
 import { describe, it, expect, expectTypeOf } from "vitest";
+import { mf1 } from "./mf1";
 import {
   defineI18nConfig,
   DEFAULT_INTERPOLATION_FORMAT,
@@ -97,6 +98,26 @@ describe("config", () => {
         name: "English",
       });
       expect(config.getLocaleConfig("ja")).toEqual({ name: "Japanese" });
+    });
+
+    it("keeps existing string configurations and infers explicit MF1 opt-in", () => {
+      const locales = { en: { name: "English" } };
+      const config: I18nConfig<typeof locales> = { locales, defaultLocale: "en" };
+      const mode: string = config.interpolationFormat ?? "legacy";
+      expect(mode).toBe("legacy");
+      const explicitLocales = defineI18nConfig<typeof locales>(config);
+      expectTypeOf(explicitLocales.interpolationFormat).toExtend<string>();
+
+      const explicit: I18nConfig<typeof locales, typeof mf1> = {
+        ...config,
+        interpolationFormat: mf1,
+      };
+      expect(defineI18nConfig(explicit).interpolationFormat).toBe(mf1);
+      const explicitMf1 = defineI18nConfig<typeof locales>({ ...config, interpolationFormat: mf1 });
+      expectTypeOf(explicitMf1.interpolationFormat).toEqualTypeOf<typeof mf1>();
+      const inferred = defineI18nConfig({ ...config, interpolationFormat: mf1 });
+      expectTypeOf(inferred.interpolationFormat).toEqualTypeOf<typeof mf1>();
+      expectTypeOf<ExtractConfigLocales<typeof inferred>>().toEqualTypeOf<"en">();
     });
 
     it("should support custom interpolation format", () => {

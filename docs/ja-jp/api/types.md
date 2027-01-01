@@ -56,30 +56,54 @@ interface LocaleConfig {
 ### I18nConfig
 
 ```typescript
-interface I18nConfig<TLocales extends Record<string, LocaleConfig>> {
+interface I18nConfig<
+  TLocales extends Record<string, LocaleConfig>,
+  Format extends TranslationFormat = InterpolationFormat,
+> {
   locales: TLocales;
   defaultLocale: keyof TLocales;
   fallbackLocale?: keyof TLocales;
-  interpolationFormat?: InterpolationFormat;
+  interpolationFormat?: Format;
 }
 ```
 
-完全な i18n 設定です。
+`I18nConfig<Locales>` の補間形式は、従来どおり文字列です。`defineI18nConfig` にフォーマッターを渡すと、その型が推論されます。型を明示する場合は第 2 型引数に指定します。
+
+```ts
+import type { I18nConfig } from "i18n-at";
+import { mf1 } from "i18n-at/mf1";
+
+const locales = { en: { name: "English" } };
+const config: I18nConfig<typeof locales, typeof mf1> = {
+  locales,
+  defaultLocale: "en",
+  interpolationFormat: mf1,
+};
+```
 
 ### InterpolationFormat
 
-```typescript
-import type { mf1 } from "i18n-at/mf1";
-
-type InterpolationFormat = "none" | "intl" | "legacy" | "double" | typeof mf1;
+```ts
+type InterpolationFormat = "none" | "intl" | "legacy" | "double";
 ```
 
-サポートされている補間フォーマットです。
+文字列モードだけを受け取る関数に使います。`getI18n` と `useI18n` では、メッセージ型を明示しても `"intl" | "none"` に MF1 の引数は追加されません。
+
+### TranslationFormat
+
+```ts
+import type { InterpolationFormat } from "i18n-at";
+import type { mf1 } from "i18n-at/mf1";
+
+type TranslationFormat = InterpolationFormat | typeof mf1;
+```
+
+文字列モードと、インポートしたフォーマッターの両方を受け取る場合に使います。
 
 ### ExtractLocales
 
 ```typescript
-type ExtractLocales<T> = T extends I18nConfig<infer U> ? keyof U : never;
+type ExtractLocales<T> = T extends I18nConfig<infer U, TranslationFormat> ? keyof U : never;
 ```
 
 設定からロケールのユニオン型を抽出します。
@@ -87,7 +111,7 @@ type ExtractLocales<T> = T extends I18nConfig<infer U> ? keyof U : never;
 ### ExtractDefaultLocale
 
 ```typescript
-type ExtractDefaultLocale<T> = T extends I18nConfig<infer U>
+type ExtractDefaultLocale<T> = T extends I18nConfig<infer U, TranslationFormat>
   ? T["defaultLocale"]
   : never;
 ```

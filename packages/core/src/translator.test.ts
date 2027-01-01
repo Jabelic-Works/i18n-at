@@ -72,6 +72,23 @@ describe("getI18n", () => {
     expect(getI18n<typeof messages>(messages, "en").t("{{count}}")).toBe("{{count}}");
   });
 
+  it("keeps string modes separate from MF1 with explicit message types", () => {
+    const catalog = { en: { hello: "Hello {$name}", count: "{{n}} files" } } as const;
+    function greet(mode: "intl" | "none") {
+      const { t } = getI18n<typeof catalog>(catalog, "en", mode);
+      expectTypeOf<keyof Parameters<typeof t<"hello">>[1]>().toEqualTypeOf<"name">();
+      return t("hello", { name: "Ada" });
+    }
+    function files(mode?: "double") {
+      const { t } = getI18n<typeof catalog, "en">(catalog, "en", mode);
+      return t("count", { n: 2 });
+    }
+    expect(greet("intl")).toBe("Hello Ada");
+    expect(greet("none")).toBe("Hello {$name}");
+    expect(files("double")).toBe("2 files");
+    expect(files()).toBe("{{n}} files");
+  });
+
   it("accepts explicit message tree and locale types without widening the locale keys", () => {
     type Tree = { title: string };
     const { messages: titles } = defineMessages<Tree, "en" | "ja">({

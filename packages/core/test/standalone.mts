@@ -1,5 +1,11 @@
 import { createMf1, mf1 } from "i18n-at/mf1";
-import { defineMessages, getI18n } from "i18n-at";
+import {
+  defineMessages,
+  getI18n,
+  type I18nConfig,
+  type InterpolationFormat,
+  type TranslationFormat,
+} from "i18n-at";
 import { getI18n as getServerI18n } from "i18n-at/server";
 
 const { messages } = defineMessages({
@@ -8,7 +14,18 @@ const { messages } = defineMessages({
 });
 
 const tokyoFormat = createMf1({ timeZone: "Asia/Tokyo" });
+const locales = { en: { name: "English" } };
+const settings: I18nConfig<typeof locales> = { locales, defaultLocale: "en" };
+const mode: string = settings.interpolationFormat ?? "legacy";
+if (mode !== "legacy") throw new Error("Unexpected default");
+
+function greeting(format: InterpolationFormat) {
+  return getI18n<typeof messages>(messages, "en", format).t("Hello {$name}", { name: "Ada" });
+}
+if (greeting("intl") !== "Hello Ada") throw new Error("Unexpected string interpolation");
+
 for (const formatter of [mf1, tokyoFormat]) {
+  formatter satisfies TranslationFormat;
   const kind: "mf1" = formatter.kind;
   if (kind !== "mf1") throw new Error("Unexpected MF1 formatter kind");
 }

@@ -66,6 +66,22 @@ it("preserves intl interpolation when the message type is explicit", () => {
   ).toBe("<span>Ada {literal}</span>");
 });
 
+it("keeps the intl parameter name when an explicit catalog uses a string mode union", () => {
+  const catalog = { en: { hello: "Hello {$name}" } } as const;
+  function Greeting({ mode }: { mode: "intl" | "none" }) {
+    const { t } = useI18n<typeof catalog>(catalog, mode);
+    return <span>{t("hello", { name: "Ada" })}</span>;
+  }
+  expect(
+    renderToStaticMarkup(
+      <I18nClientProvider locale="en">
+        <Greeting mode="intl" />
+        <Greeting mode="none" />
+      </I18nClientProvider>,
+    ),
+  ).toBe("<span>Hello Ada</span><span>Hello {$name}</span>");
+});
+
 const { messages: greetings } = defineMessages({
   en: { greeting: "Welcome" },
   ja: { greeting: "Hi {name}" },
