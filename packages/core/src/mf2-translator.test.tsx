@@ -52,6 +52,31 @@ it("preserves options and the formatter kind through configuration", () => {
   expect(t(label, { name: "Ada" })).toBe("Hi Ada");
 });
 
+it("preserves MF2 parameters when the locale type is explicit", () => {
+  const locales = { en: { name: "English" } };
+  const config = defineI18nConfig<typeof locales>({
+    locales, defaultLocale: "en", interpolationFormat: mf2,
+  });
+  expectTypeOf(config.interpolationFormat).toEqualTypeOf<typeof mf2>();
+  const catalog = { en: { hello: "Hello {name} {$user}" } } as const;
+  const { t } = getI18n(catalog, "en", config.interpolationFormat);
+  expectTypeOf<keyof Parameters<typeof t<"hello">>[1]>().toEqualTypeOf<"user">();
+  expect(t("hello", { user: "Ada" })).toBe("Hello \u2068name\u2069 \u2068Ada\u2069");
+});
+
+it("formats a declared input using only the external parameters inferred for its key", () => {
+  const catalog = {
+    en: {
+      price: `.local $digits = {2}
+.input {$n :number minimumFractionDigits=$digits}
+{{{$n}}}`,
+    },
+  } as const;
+  const { t } = getI18n(catalog, "en", mf2);
+  expectTypeOf<keyof Parameters<typeof t<"price">>[1]>().toEqualTypeOf<"n">();
+  expect(t("price", { n: 1 })).toBe("1.00");
+});
+
 it("checks the inputs of every possible branch and locale", () => {
   const catalog = {
     en: { label: ".input {$n :number}\n.match $n\none {{One}}\n* {{{$items}}}" },
