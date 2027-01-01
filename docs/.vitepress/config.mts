@@ -7,7 +7,7 @@ const hostname = "https://i18n-at-docs.jabelic.workers.dev";
 export default defineConfig({
   title: "i18n-at",
   description:
-    "Framework-agnostic internationalization with typed messages and optional React hooks",
+    "Type-safe i18n for TypeScript with co-located messages and IDE navigation. Works standalone or with React, Vue, and Solid.",
   cleanUrls: true,
 
   locales: {
@@ -15,8 +15,6 @@ export default defineConfig({
       label: "English",
       lang: "en-US",
       title: "i18n-at",
-      description:
-        "Framework-agnostic internationalization with typed messages and optional React hooks",
       themeConfig: {
         // These Japanese pages have different paths or headings, so omit the English hash.
         i18nRouting(_, route) {
