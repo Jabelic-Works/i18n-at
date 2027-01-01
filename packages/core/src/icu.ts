@@ -46,10 +46,12 @@ function compile(pattern: string): Render {
     if (take("}")) return "";
     expect(",");
     space();
+    const skeleton = take("::");
+    if (skeleton) space();
     const style = read(/[^\p{Pattern_White_Space}{},]+/uy, "style");
     space();
     expect("}");
-    return style;
+    return skeleton ? `::${style}` : style;
   }
 
   function argument(depth: number): Render {

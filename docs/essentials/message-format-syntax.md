@@ -99,10 +99,22 @@ t("{rate, number, percent}", { rate: 0.25 }); // "25%"
 
 Pass a ratio to `percent`. For example, 0.25 means one quarter. Number styles request `halfEven` rounding from `Intl.NumberFormat`. At a tie, `integer` rounds to the nearest even integer, so 2.5 becomes 2, 3.5 becomes 4 and −2.5 becomes −2. Runtimes that ignore `roundingMode` use their default rounding and may display 3 for 2.5.
 
+### Displaying a currency
+
+Use one `::currency/XXX` token with a three-letter currency code. The code determines the currency and its default fraction digits. The locale determines the separators and where the symbol appears. Changing the locale never converts the amount.
+
+```ts
+const dollars = "{price, number, ::currency/USD}";
+t(dollars, { price: 1234 }); // "$1,234.00"
+t("{price, number, ::currency/JPY}", { price: 1234 }); // "¥1,234"
+```
+
+The formatter accepts three ASCII letters and normalizes them to uppercase. It checks the shape of the code only. A missing code, a second token or the bare `{price, number, currency}` form raises `SyntaxError`.
+
 ### Arguments and migration
 
 For literal messages and known paths, TypeScript requires the keys from all possible branches. Use finite numbers for `plural` and `selectordinal`, strings for `select` and either for simple arguments. A count and a rank can share a numeric key. Using that key for a string selector as well makes its type `never`.
 
 At runtime only selected branches read values. A missing key throws `Missing interpolation parameter: key`. Invalid values throw `TypeError`. Malformed or unsupported patterns throw `SyntaxError` even in unused branches. Nesting is limited to 64 choices.
 
-Migrate one catalog at a time. Keep `legacy` (the default), `intl`, `double` or `none` for existing translators. Convert `{$name}` and <code v-pre>{{name}}</code> to `{name}` and quote literal braces before enabling ICU. This [MessageFormat 1 subset](https://unicode-org.github.io/icu/userguide/format_parse/messages/) excludes the standalone `{rank, ordinal}` formatter, `choice`, currency, date and time styles, skeletons and MessageFormat 2.
+Migrate one catalog at a time. Keep `legacy` (the default), `intl`, `double` or `none` for existing translators. Convert `{$name}` and <code v-pre>{{name}}</code> to `{name}` and quote literal braces before enabling ICU. This [MessageFormat 1 subset](https://unicode-org.github.io/icu/userguide/format_parse/messages/) excludes the standalone `{rank, ordinal}` formatter, `choice`, date and time styles, skeletons other than currency and MessageFormat 2.

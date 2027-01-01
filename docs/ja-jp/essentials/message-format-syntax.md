@@ -193,6 +193,18 @@ ja.t("{rate, number, percent}", { rate: 0.25 }); // "25%"
 
 `percent` には比率を渡します。たとえば 4 分の 1 は `0.25` です。数値書式は `Intl.NumberFormat` に `halfEven` を指定します。`integer` でちょうど中間の値を丸めると、近い偶数を選ぶため 2.5 は 2、3.5 は 4、−2.5 は −2 になります。`roundingMode` を無視する環境では既定の丸め方が使われ、2.5 が 3 になることがあります。
 
+### 通貨コードを指定して金額を表示する
+
+`::currency/XXX` の `XXX` に通貨コードを1つ指定します。通貨ごとに小数点以下の桁数が決まります。ロケールを切り替えると、区切り文字や通貨記号の位置は変わりますが、金額の換算は行いません。
+
+```ts
+const dollars = "{price, number, ::currency/USD}";
+en.t(dollars, { price: 1234 }); // "$1,234.00"
+en.t("{price, number, ::currency/JPY}", { price: 1234 }); // "¥1,234"
+```
+
+通貨コードは半角英字3文字を受け取り、大文字にそろえます。形式だけを検証し、通貨が実在するかは確認しません。コードが欠けている場合、複数の指定を並べた場合、`{price, number, currency}` のように通貨を省略した場合は `SyntaxError` になります。
+
 ### 引数の型と実行時のエラー {#引数と移行方法}
 
 TypeScript が文言を特定できる場合は、**どれか1つの分岐にしか登場しない引数も必須**です。先ほどの `upload` なら、失敗時にも `status`、`name`、`count` の3つを渡します。
@@ -221,4 +233,4 @@ TypeScript が文言を特定できる場合は、**どれか1つの分岐にし
 | React | ロケールプロバイダーの内側で `useI18n(messages, icu)` |
 | Vue / Solid | `createI18n({ messages, locale: "ja", interpolationFormat: icu })` |
 
-i18n-at は [ICU MessageFormat 1](https://unicode-org.github.io/icu/userguide/format_parse/messages/) の一部に対応しています。単独で序数を整形する `{rank, ordinal}`、`choice`、通貨・日付・時刻の書式、スケルトン、MessageFormat 2 は未対応です。
+i18n-at は [ICU MessageFormat 1](https://unicode-org.github.io/icu/userguide/format_parse/messages/) の一部に対応しています。単独で序数を整形する `{rank, ordinal}`、`choice`、日付・時刻の書式、通貨以外のスケルトン、MessageFormat 2 は未対応です。
