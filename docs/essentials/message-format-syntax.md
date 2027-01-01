@@ -42,6 +42,8 @@ const { messages } = defineMessages({
 
 ## ICU MessageFormat 1
 
+The “1” refers to the original MessageFormat syntax (MF1) described in the [ICU User Guide](https://unicode-org.github.io/icu/userguide/format_parse/messages/). i18n-at supports [a subset of MF1](#supported-syntax). The newer [MessageFormat 2 (MF2)](https://messageformat.unicode.org/) is currently unsupported.
+
 Use the optional `icu` formatter for counts, rankings, named choices, numbers, dates and times. It requires a build that exports `i18n-at/icu`. Versions through 0.5.0 do not include it.
 
 ```ts
@@ -161,7 +163,7 @@ For literal messages and known paths, TypeScript requires the keys from all poss
 
 At runtime only selected branches read values. A missing key throws `Missing interpolation parameter: key`. Invalid values throw `TypeError`. Malformed or unsupported patterns throw `SyntaxError` even in unused branches. Nesting is limited to 64 choices.
 
-Migrate one catalog at a time. Keep `legacy` (the default), `intl`, `double` or `none` for existing translators. Convert `{$name}` and <code v-pre>{{name}}</code> to `{name}` and quote literal braces before enabling ICU. This [MessageFormat 1 subset](https://unicode-org.github.io/icu/userguide/format_parse/messages/) excludes `choice`, `spellout`, standalone `ordinal`, `duration`, custom patterns and MessageFormat 2.
+Migrate one catalog at a time. Keep `legacy` (the default), `intl`, `double` or `none` for existing translators. Convert `{$name}` and <code v-pre>{{name}}</code> to `{name}` and quote literal braces before enabling ICU. i18n-at does not support `choice`, `spellout`, standalone `ordinal`, `duration` or custom patterns.
 
 ### Migrating from choice
 
