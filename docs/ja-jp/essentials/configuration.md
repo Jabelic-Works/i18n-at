@@ -80,6 +80,7 @@ export const i18nConfig = defineI18nConfig({
 - `"double"`: <code v-pre>{{name}}</code>
 - `"none"`: 補間なし
 - [ICU MessageFormat 1（MF1）](./message-format-syntax#icu-messageformat-1) では、`i18n-at/mf1` から `mf1` をインポートし、`interpolationFormat: mf1` を指定します。
+- [MessageFormat 2（MF2）](./message-format-syntax#messageformat-2) では、`i18n-at/mf2` から `mf2` をインポートし、`interpolationFormat: mf2` を指定します。
 
 ### 生成されるプロパティ
 

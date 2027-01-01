@@ -33,6 +33,7 @@ export default defineConfig({
           { text: "Home", link: "/" },
           { text: "Guide", link: "/essentials/getting-started" },
           { text: "ICU MessageFormat", link: "/essentials/message-format-syntax#icu-messageformat-1" },
+          { text: "MF2", link: "/essentials/message-format-syntax#messageformat-2" },
           { text: "API", link: "/api-reference" },
         ],
         editLink: {
@@ -52,6 +53,7 @@ export default defineConfig({
           { text: "ホーム", link: "/ja-jp/" },
           { text: "ガイド", link: "/ja-jp/essentials/getting-started" },
           { text: "ICU MessageFormat", link: "/ja-jp/essentials/message-format-syntax#icu-messageformat-1" },
+          { text: "MF2", link: "/ja-jp/essentials/message-format-syntax#messageformat-2" },
           { text: "API", link: "/ja-jp/api-reference" },
         ],
         editLink: {

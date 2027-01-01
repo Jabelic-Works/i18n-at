@@ -1,9 +1,10 @@
 import type { mf1 } from "./mf1";
+import type { mf2 } from "./mf2";
 
 /** The four built-in string modes, compatible with 0.5 configurations. */
 export type InterpolationFormat = "none" | "intl" | "legacy" | "double";
 /** All formats accepted by the translator, including opt-in formatters. */
-export type TranslationFormat = InterpolationFormat | typeof mf1;
+export type TranslationFormat = InterpolationFormat | typeof mf1 | typeof mf2;
 export const DEFAULT_INTERPOLATION_FORMAT = "legacy" satisfies TranslationFormat;
 
 export type ResolvedFormat<Format extends TranslationFormat | undefined> =
@@ -11,7 +12,9 @@ export type ResolvedFormat<Format extends TranslationFormat | undefined> =
     ? typeof DEFAULT_INTERPOLATION_FORMAT
     : Format extends string
       ? Extract<InterpolationFormat, Format>
-      : typeof mf1;
+      : Format extends { kind: infer Kind }
+        ? Extract<TranslationFormat, { kind: Kind }>
+        : never;
 
 export interface LocaleConfig {
   name: string; // 表示名
@@ -46,7 +49,7 @@ type DefinedConfig<T extends Locales, Input extends ConfigInput<T>> = Omit<
   readonly getLocaleConfig: (locale: keyof T) => T[keyof T];
 };
 
-type FormatterConfig<T extends Locales, F extends typeof mf1> = I18nConfig<T, F> & {
+type FormatterConfig<T extends Locales, F extends typeof mf1 | typeof mf2> = I18nConfig<T, F> & {
   interpolationFormat: F;
 };
 
@@ -61,6 +64,9 @@ export function defineI18nConfig<
 export function defineI18nConfig<const T extends Locales>(
   config: FormatterConfig<T, typeof mf1>,
 ): DefinedConfig<T, FormatterConfig<T, typeof mf1>>;
+export function defineI18nConfig<const T extends Locales>(
+  config: FormatterConfig<T, typeof mf2>,
+): DefinedConfig<T, FormatterConfig<T, typeof mf2>>;
 // Existing objects may carry application metadata. Infer only the known fields.
 export function defineI18nConfig<
   const T extends Locales,

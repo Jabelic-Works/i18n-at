@@ -286,7 +286,7 @@ interface LocaleConfig {
 
 #### `TranslationFormat`
 
-[`TranslationFormat`](/api/types#translationformat) also accepts imported formatters such as `mf1` from `i18n-at/mf1`.
+[`TranslationFormat`](/api/types#translationformat) also accepts `mf1` from `i18n-at/mf1` and `mf2` from `i18n-at/mf2`.
 
 ### Message Types
 

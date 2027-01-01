@@ -177,3 +177,35 @@ t(fileCount, { n: 2 }); // "2 files"
 ```
 
 For ranges such as “under 10” and “10 or more”, compute a category in the application and pass it to `select`. Plural categories follow the language's grammar and cannot express arbitrary thresholds.
+
+## MessageFormat 2
+
+[Unicode MessageFormat 2 (MF2)](https://messageformat.unicode.org/docs/quick-start/) uses `{$name}` for a variable and `{name}` for literal text. The existing `"intl"` mode keeps its simple substitution rules. To try MF2, use a build that exports `i18n-at/mf2` and install the optional engine with `npm install messageformat@^4.1.0`.
+
+In this example, `.input` formats the count as a number. `.match` chooses the English plural category. The `*` variant covers all remaining values.
+
+```ts
+import { defineMessages, getI18n } from "i18n-at";
+import { mf2 } from "i18n-at/mf2";
+
+const { messages } = defineMessages({
+  en: {
+    files: `.input {$n :number}
+.match $n
+one {{One file}}
+* {{{$n} files}}`,
+  },
+  ja: { files: "{$n :number} 件" },
+});
+
+const { t, m } = getI18n(messages, "en", mf2);
+t(m.files, { n: 1 }); // "One file"
+t("files", { n: 2 }); // "2 files"
+getI18n(messages, "ja", mf2).t("files", { n: 2 }); // "2 件"
+```
+
+Pass `mf2` to `useI18n(messages, mf2)` in React or set `interpolationFormat: mf2` in Vue or Solid. Use the same formatter on the server and client.
+
+- TypeScript requires the external inputs in all possible variants, including options such as `$digits` in `{$n :number minimumFractionDigits=$digits}`. A `.local` alias is computed inside the message. Use flat string or number values and consistent NFC spelling for names. The runtime normalizes Unicode names and TypeScript compares their exact spelling.
+- The formatter preserves Unicode bidirectional isolation. Strings may contain invisible direction controls. To disable isolation explicitly, import `createMf2` from `i18n-at/mf2` and use `createMf2({ bidiIsolation: "none" })`.
+- Text output supports `:string`, `:number`, `:integer`, `:percent`, `:currency` and `:offset`. Invalid syntax, markup, unknown functions and formatting errors throw. A missing path is parsed as a message. To display a leading dot, quote the pattern as <code v-pre>{{.missing}}</code>.

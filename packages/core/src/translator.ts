@@ -1,4 +1,5 @@
 import type { mf1 } from "./mf1";
+import type { mf2 } from "./mf2";
 import type { InterpolationFormat, ResolvedFormat, TranslationFormat } from "./config";
 import { at } from "./define-messages";
 import type { MessageNode, Messages, TranslateFn } from "./types";
@@ -36,7 +37,12 @@ export function getI18n<const M extends Messages, L extends keyof M = keyof M>(
   locale: L,
   interpolationFormat: typeof mf1,
 ): Translator<M[L], typeof mf1>;
-// With explicit message types a string union must not pick up MF1 arguments.
+export function getI18n<const M extends Messages, L extends keyof M = keyof M>(
+  messages: M,
+  locale: L,
+  interpolationFormat: typeof mf2,
+): Translator<M[L], typeof mf2>;
+// With explicit message types a string union must not pick up formatter arguments.
 export function getI18n<
   const M extends Messages,
   L extends keyof M = keyof M,

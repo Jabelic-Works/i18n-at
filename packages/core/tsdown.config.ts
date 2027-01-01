@@ -24,6 +24,13 @@ export default defineConfig([
   },
   {
     ...shared,
+    entry: { mf2: "src/mf2.ts" },
+    deps: { neverBundle: [/^messageformat(?:\/|$)/] },
+    clean: false,
+    minify: true,
+  },
+  {
+    ...shared,
     entry: { vue: "src/vue.ts" },
     clean: false,
     minify: true,

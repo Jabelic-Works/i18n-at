@@ -61,6 +61,20 @@ t("{at, date, long}", { at: 1798644600000 }); // "December 30, 2026"
 
 Dates and times take Unix timestamps in milliseconds. The default zone is UTC. Import `createMf1` from `i18n-at/mf1` to pass `createMf1({ timeZone: "Asia/Tokyo" })` to both the server and client.
 
+### MessageFormat 2
+
+For [Unicode MessageFormat 2](https://messageformat.unicode.org/docs/quick-start/), use a build with `i18n-at/mf2` and install `messageformat@^4.1.0`. Other formats work without this peer.
+
+```ts
+import { getI18n } from "i18n-at";
+import { mf2 } from "i18n-at/mf2";
+
+const { t } = getI18n({ en: { rate: "{$n :percent}" } }, "en", mf2);
+t("rate", { n: 0.25 }); // "25%"
+```
+
+See the [MF2 guide](https://i18n-at-docs.jabelic.workers.dev/essentials/message-format-syntax#messageformat-2) for plural selection, typed inputs and bidirectional text.
+
 ### Vue (optional)
 
 The `i18n-at/vue` plugin requires Vue 3.5 or later. On earlier versions, use `getI18n` from `i18n-at` directly.
