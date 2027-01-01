@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
-import { cached } from "./icu-cache";
-import { icu } from "./icu";
+import { cached } from "./mf1-cache";
+import { mf1 } from "./mf1";
 
-describe("ICU caches", () => {
+describe("MF1 caches", () => {
   it("keeps existing entries when creating a new value fails", () => {
     const get = cached(2, (key) => {
       if (key === "invalid") throw new SyntaxError();
@@ -41,7 +41,7 @@ describe("ICU caches", () => {
   it("skips plural rule creation for plain text", () => {
     const rules = vi.spyOn(Intl, "PluralRules");
     try {
-      expect(icu.format("Don't forget #1", "fr-CA")).toBe("Don't forget #1");
+      expect(mf1.format("Don't forget #1", "fr-CA")).toBe("Don't forget #1");
       expect(rules).not.toHaveBeenCalled();
     } finally {
       rules.mockRestore();
@@ -52,10 +52,10 @@ describe("ICU caches", () => {
     const numbers = vi.spyOn(Intl, "NumberFormat");
     try {
       const percent = "{n, number, percent}";
-      expect(icu.format(percent, "en-CA", { n: 0.25 })).toBe("25%");
-      expect(icu.format("{n, number, integer}", "en-CA", { n: 0.25 })).toBe("0");
-      expect(icu.format(percent, "fr-FR", { n: 0.25 })).toContain("25");
-      expect(icu.format("Share: {n, number, percent}", "en-CA", { n: 0.5 })).toBe("Share: 50%");
+      expect(mf1.format(percent, "en-CA", { n: 0.25 })).toBe("25%");
+      expect(mf1.format("{n, number, integer}", "en-CA", { n: 0.25 })).toBe("0");
+      expect(mf1.format(percent, "fr-FR", { n: 0.25 })).toContain("25");
+      expect(mf1.format("Share: {n, number, percent}", "en-CA", { n: 0.5 })).toBe("Share: 50%");
       expect(numbers).toHaveBeenCalledTimes(3);
     } finally {
       numbers.mockRestore();
@@ -67,13 +67,13 @@ describe("ICU caches", () => {
     const rank = "{n, selectordinal, =0 {Unranked} two {#nd} other {#th}}";
     const rules = vi.spyOn(Intl, "PluralRules");
     try {
-      expect(icu.format(rank, "en-GB", { n: 0 })).toBe("Unranked");
+      expect(mf1.format(rank, "en-GB", { n: 0 })).toBe("Unranked");
       expect(rules).not.toHaveBeenCalled();
-      expect(icu.format(count, "en-GB", { n: 2 })).toBe("2 files");
+      expect(mf1.format(count, "en-GB", { n: 2 })).toBe("2 files");
       expect(rules).toHaveBeenCalledTimes(1);
-      expect(icu.format(rank, "en-GB", { n: 2 })).toBe("2nd");
-      expect(icu.format(count, "en-GB", { n: 22 })).toBe("22 files");
-      expect(icu.format(rank, "en-GB", { n: 22 })).toBe("22nd");
+      expect(mf1.format(rank, "en-GB", { n: 2 })).toBe("2nd");
+      expect(mf1.format(count, "en-GB", { n: 22 })).toBe("22 files");
+      expect(mf1.format(rank, "en-GB", { n: 22 })).toBe("22nd");
       expect(rules).toHaveBeenCalledTimes(2);
     } finally {
       rules.mockRestore();

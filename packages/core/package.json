@@ -22,10 +22,10 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
-    "./icu": {
-      "require": "./dist/icu.cjs",
-      "types": "./dist/icu.d.ts",
-      "import": "./dist/icu.js"
+    "./mf1": {
+      "require": "./dist/mf1.cjs",
+      "types": "./dist/mf1.d.ts",
+      "import": "./dist/mf1.js"
     },
     "./solid": {
       "require": "./dist/solid.cjs",

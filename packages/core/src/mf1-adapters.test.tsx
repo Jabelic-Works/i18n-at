@@ -3,7 +3,7 @@ import { createComponent, createRoot, flatten } from "solid-js";
 import { expect, it } from "vitest";
 import { createSSRApp } from "vue";
 import { I18nClientProvider, useI18n } from "./client-only";
-import { icu } from "./icu";
+import { mf1 } from "./mf1";
 import { getI18n } from "./index";
 import { createI18n as createSolidI18n } from "./solid";
 import { createI18n as createVueI18n } from "./vue";
@@ -22,11 +22,11 @@ it.each([
   message, n, expected,
 }) => {
   const messages = { en: { label: message } };
-  const options = { messages, locale: "en", interpolationFormat: icu } as const;
-  expect(getI18n(messages, "en", icu).t("label", { n })).toBe(expected);
+  const options = { messages, locale: "en", interpolationFormat: mf1 } as const;
+  expect(getI18n(messages, "en", mf1).t("label", { n })).toBe(expected);
 
   function Label() {
-    return useI18n(messages, icu).t("label", { n });
+    return useI18n(messages, mf1).t("label", { n });
   }
   const html = renderToStaticMarkup(
     <I18nClientProvider locale="en"><Label /></I18nClientProvider>,

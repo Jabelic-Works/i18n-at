@@ -1,6 +1,6 @@
-import type { icu } from "./icu";
+import type { mf1 } from "./mf1";
 
-export type InterpolationFormat = "none" | "intl" | "legacy" | "double" | typeof icu;
+export type InterpolationFormat = "none" | "intl" | "legacy" | "double" | typeof mf1;
 export const DEFAULT_INTERPOLATION_FORMAT = "legacy" satisfies InterpolationFormat;
 
 export type ResolvedFormat<Format extends InterpolationFormat | undefined> =
@@ -8,7 +8,7 @@ export type ResolvedFormat<Format extends InterpolationFormat | undefined> =
     ? typeof DEFAULT_INTERPOLATION_FORMAT
     : Format extends string
       ? Extract<InterpolationFormat, Format>
-      : typeof icu;
+      : typeof mf1;
 
 export interface LocaleConfig {
   name: string; // 表示名

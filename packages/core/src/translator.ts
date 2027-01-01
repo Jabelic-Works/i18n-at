@@ -1,4 +1,4 @@
-import type { icu } from "./icu";
+import type { mf1 } from "./mf1";
 import type { InterpolationFormat, ResolvedFormat } from "./config";
 import { at } from "./define-messages";
 import type { MessageNode, Messages, TranslateFn } from "./types";
@@ -34,8 +34,8 @@ export function getI18n<const M extends Messages, L extends keyof M = keyof M>(
 export function getI18n<const M extends Messages, L extends keyof M = keyof M>(
   messages: M,
   locale: L,
-  interpolationFormat: typeof icu,
-): Translator<M[L], typeof icu>;
+  interpolationFormat: typeof mf1,
+): Translator<M[L], typeof mf1>;
 export function getI18n<
   const M extends Messages,
   L extends keyof M = keyof M,

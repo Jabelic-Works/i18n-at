@@ -69,9 +69,9 @@ interface I18nConfig<TLocales extends Record<string, LocaleConfig>> {
 ### InterpolationFormat
 
 ```typescript
-import type { icu } from "i18n-at/icu";
+import type { mf1 } from "i18n-at/mf1";
 
-type InterpolationFormat = "none" | "intl" | "legacy" | "double" | typeof icu;
+type InterpolationFormat = "none" | "intl" | "legacy" | "double" | typeof mf1;
 ```
 
 サポートされている補間フォーマットです。

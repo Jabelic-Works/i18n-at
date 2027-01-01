@@ -1,4 +1,4 @@
-import type { IcuArgument, IcuArguments, IcuValue } from "./icu-types";
+import type { Mf1Argument, Mf1Arguments, Mf1Value } from "./mf1-types";
 import type { InterpolationFormat } from "./config";
 
 // メッセージ構造の基本型
@@ -95,15 +95,15 @@ type InterpolationKeys<
       ? PlaceholderNames<Text, "{{", "}}">
       : never;
 
-type TranslationArgs<Names extends string, ICU extends IcuArgument = never> = [
-  Names | ICU[0],
+type TranslationArgs<Names extends string, Args extends Mf1Argument = never> = [
+  Names | Args[0],
 ] extends [never]
   ? [params?: Record<string, string | number>]
-  : [params: { [K in Names | ICU[0]]: IcuValue<ICU, K> }];
+  : [params: { [K in Names | Args[0]]: Mf1Value<Args, K> }];
 
 type ArgsFor<Text extends string, Format extends InterpolationFormat> = TranslationArgs<
   InterpolationKeys<Text, Format>,
-  Format extends string ? never : IcuArguments<Text>
+  Format extends string ? never : Mf1Arguments<Text>
 >;
 
 export type TranslateFn<
