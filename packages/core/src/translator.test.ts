@@ -38,6 +38,23 @@ describe("getI18n", () => {
     expect(() => ja.t(ja.m.greeting)).toThrow("Missing interpolation parameter: name");
   });
 
+  it("keeps a missing path literal while allowing an explicit constructor key", () => {
+    const catalog = {
+      en: { section: {}, constructor: { name: "Builder" } },
+    } as const;
+    const { t } = getI18n(catalog, "en");
+    expect(t("section.constructor.name")).toBe("section.constructor.name");
+    expect(t("constructor.name")).toBe("Builder");
+  });
+
+  it("interpolates a missing path as text without reading inherited messages", () => {
+    const section = { title: "Files" };
+    Object.setPrototypeOf(section, { "Hello {name}": "Inherited" });
+    const { t } = getI18n({ en: { section } }, "en");
+    expect(t("section.title")).toBe("Files");
+    expect(t("section.Hello {name}", { name: "Ada" })).toBe("section.Hello Ada");
+  });
+
   it("resolves numeric properties at any depth without coercing other strings", () => {
     const { t } = getI18n(
       { en: { errors: { 404: "Missing {page}", 500: { retry: "Wait {seconds}" } } } },

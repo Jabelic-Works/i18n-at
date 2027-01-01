@@ -85,6 +85,25 @@ describe("config", () => {
       expect(config.isValidLocale(123)).toBe(false);
     });
 
+    it("recognizes only the locale keys defined by the application", () => {
+      const config = defineI18nConfig({
+        locales: { en: { name: "English" } },
+        defaultLocale: "en",
+      });
+      expect(config.isValidLocale("en")).toBe(true);
+      expect(config.isValidLocale("toString")).toBe(false);
+      expect(config.isValidLocale("constructor")).toBe(false);
+    });
+
+    it("accepts a locale with an inherited name when explicitly configured", () => {
+      const config = defineI18nConfig({
+        locales: { constructor: { name: "Custom locale" } },
+        defaultLocale: "constructor",
+      });
+      expect(config.localeKeys).toEqual(["constructor"]);
+      expect(config.isValidLocale("constructor")).toBe(true);
+    });
+
     it("should get locale config with getLocaleConfig", () => {
       const config = defineI18nConfig({
         locales: {

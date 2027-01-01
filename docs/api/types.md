@@ -46,12 +46,10 @@ Extracts message type for a specific locale.
 ```typescript
 interface LocaleConfig {
   name: string;
-  direction?: "ltr" | "rtl";
-  dateFormat?: string;
 }
 ```
 
-Configuration for a single locale.
+Each locale requires a display name. Pass extra metadata such as `direction` through `defineI18nConfig` to preserve it.
 
 ### I18nConfig
 

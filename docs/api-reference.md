@@ -273,8 +273,6 @@ Interface for defining locale-specific configuration.
 ```typescript
 interface LocaleConfig {
   name: string; // Display name
-  direction?: "ltr" | "rtl"; // Text direction
-  dateFormat?: string; // Date format pattern
 }
 ```
 

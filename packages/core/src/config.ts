@@ -66,7 +66,7 @@ export function defineI18nConfig<T extends Locales>(config: ConfigInput<T>) {
     // 型から自動生成される型とヘルパー
     localeKeys: Object.keys(config.locales) as Array<keyof T>,
     isValidLocale: (locale: unknown): locale is keyof T =>
-      typeof locale === "string" && locale in config.locales,
+      typeof locale === "string" && Object.prototype.hasOwnProperty.call(config.locales, locale),
     getLocaleConfig: (locale: keyof T) => config.locales[locale],
   } as const;
 }
