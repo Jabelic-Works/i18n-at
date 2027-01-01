@@ -4,12 +4,7 @@
 
 ## Type-Safe Locale Definition
 
-`defineI18nConfig` is a helper function that creates type-safe locale configurations. **Note: This only defines types and doesn't change any runtime behavior.**
-
-1. **Centralize configuration** - Keep all i18n settings in one place
-2. **Use meaningful locale codes** - `"en-US"` vs `"en"` based on your needs
-3. **Configure fallbacks** - Always set a fallback locale
-4. **Leverage type safety** - Use the generated types in your application
+`defineI18nConfig` infers locale and format types and returns three runtime helpers, `localeKeys`, `isValidLocale` and `getLocaleConfig`. Pass the selected locale and format to `getI18n` in your app.
 
 ```typescript
 // i18nconfig.ts
@@ -51,7 +46,7 @@ export const i18nConfig = defineI18nConfig({
 #### LocaleConfig Properties
 
 - `name` (required): Display name for the locale
-- `direction` (optional): Text direction - `"ltr"` or `"rtl"`, defaults to `"ltr"`
+- Add application metadata such as `direction` to individual locale entries. `getLocaleConfig` returns the values you provide.
 
 ### defaultLocale
 
@@ -67,16 +62,25 @@ export const i18nConfig = defineI18nConfig({
 
 ### fallbackLocale
 
-```typescript
-export const i18nConfig = defineI18nConfig({
-  locales: {
-    en: { name: "English" },
-    ja: { name: "日本語" },
-    zh: { name: "中文" },
-  },
-  defaultLocale: "en",
-  fallbackLocale: "en", // Fallback to English if locale not found
+`fallbackLocale` is optional. Here the app uses it when the requested locale is unavailable. If a key is missing in the selected language, `getI18n` interpolates the input string. It does not search another language automatically.
+
+```ts
+import { defineI18nConfig, getI18n } from "i18n-at";
+
+const config = defineI18nConfig({
+  locales: { en: { name: "English" }, ja: { name: "日本語" } },
+  defaultLocale: "ja",
+  fallbackLocale: "en",
 });
+const messages = { en: { title: "Files" }, ja: {} } as const;
+
+function title(requested: string) {
+  const locale = config.isValidLocale(requested) ? requested : config.fallbackLocale;
+  return getI18n(messages, locale, config.interpolationFormat).t("title");
+}
+
+title("fr"); // "Files"
+title("ja"); // "title"
 ```
 
 ### interpolationFormat
@@ -126,12 +130,12 @@ Array of all defined locale keys:
 
 ```typescript
 const supportedLocales = i18nConfig.localeKeys;
-// ["en-US", "ja-JP", "zh-CN"]
+// ["en", "ja"]
 ```
 
 ### isValidLocale
 
-Type guard function to check if a locale is supported:
+`isValidLocale` narrows a string to a key defined directly on `locales`. Inherited properties such as `toString` are ignored.
 
 ```typescript
 function handleLocale(locale: string) {
@@ -151,8 +155,8 @@ function handleLocale(locale: string) {
 Get the configuration for a specific locale:
 
 ```typescript
-const enConfig = i18nConfig.getLocaleConfig("en-US");
-// { name: "English", direction: "ltr" }
+const enConfig = i18nConfig.getLocaleConfig("en");
+// { name: "English" }
 ```
 
 ## Type Safety
@@ -162,7 +166,7 @@ The configuration provides full type safety:
 ```typescript
 // Extract locale types
 type SupportedLocale = ExtractConfigLocales<typeof i18nConfig>;
-// "en-US" | "ja-JP" | "zh-CN"
+// "en" | "ja"
 
 // Use in function parameters
 function translate(locale: SupportedLocale, key: string) {
@@ -170,7 +174,7 @@ function translate(locale: SupportedLocale, key: string) {
 }
 
 // TypeScript will enforce valid locales
-translate("en-US", "welcome"); // ✅ Valid
+translate("en", "welcome"); // ✅ Valid
 translate("fr-FR", "welcome"); // ❌ TypeScript error
 ```
 
@@ -196,7 +200,7 @@ export default nextConfig;
 
 ```typescript
 // i18nconfig.ts
-import { defineI18nConfig } from "i18n-at";
+import { defineI18nConfig, type ExtractConfigLocales } from "i18n-at";
 
 export const i18nConfig = defineI18nConfig({
   locales: {

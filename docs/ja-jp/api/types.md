@@ -46,12 +46,10 @@ type ExtractLocaleMessage<
 ```typescript
 interface LocaleConfig {
   name: string;
-  direction?: "ltr" | "rtl";
-  dateFormat?: string;
 }
 ```
 
-単一ロケールの設定です。
+ロケールごとに表示名を指定します。`defineI18nConfig` に渡した `direction` などの追加情報も保持されます。
 
 ### I18nConfig
 

@@ -5,7 +5,7 @@
 ## getI18n
 
 `getI18n(messages, locale, interpolationFormat?)` は、選択したロケールのメッセージ `m` と翻訳関数 `t` を返します。
-`t` は文字列をドット区切りのパスとして検索し、見つからない場合は入力文字列をそのまま補間に使います。既定の形式は `legacy`（`{name}`）です。
+`t` はドット区切りのパスを各階層に直接定義されたキーから検索します。見つからない場合は入力文字列をそのまま補間に使います。既定の形式は `legacy`（`{name}`）です。
 
 ```ts
 import { defineMessages, getI18n } from "i18n-at";
