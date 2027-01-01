@@ -4,7 +4,7 @@ layout: home
 hero:
   name: "i18n-at"
   text: "🌍 Type-safe Internationalization"
-  tagline: Framework-agnostic internationalization with typed messages and optional React hooks
+  tagline: Works with plain TypeScript, React, Vue, and Solid.
   actions:
     - theme: brand
       text: Get Started

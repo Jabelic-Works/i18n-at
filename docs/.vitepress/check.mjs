@@ -98,6 +98,7 @@ try {
     await page.goto(home);
     const nav = page.locator("header");
     for (const [label, target] of [
+      ["ICU MessageFormat", "essentials/message-format-syntax#icu-messageformat-1"],
       [home === "/" ? "Guide" : "ガイド", "essentials/getting-started"],
       ["API", "api-reference"],
     ]) {
