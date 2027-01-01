@@ -1,4 +1,4 @@
-import { cached } from "./mf1-cache";
+import { cached } from "./formatter-cache";
 import { dateTimeOptions, numberOptions } from "./mf1-formats";
 
 type Params = Record<string, string | number>;
