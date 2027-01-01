@@ -181,6 +181,18 @@ en.t("Don't forget Tom''s files"); // "Don't forget Tom's files"
 
 `don't` のように単語の途中にあるアポストロフィはそのまま残ります。`''` と2つ続けると1つになります。
 
+### 数値の書式を指定する
+
+文字列と数値のどちらも受け取るときは `{n}`、有限の数値だけを受け取るときは `{n, number}` を使います。桁区切り、小数点、パーセント記号はロケールに従います。
+
+```ts
+ja.t("{n, number}", { n: 1234.5 }); // "1,234.5"
+ja.t("{n, number, integer} kg", { n: 2.5 }); // "2 kg"
+ja.t("{rate, number, percent}", { rate: 0.25 }); // "25%"
+```
+
+`percent` には比率を渡します。たとえば 4 分の 1 は `0.25` です。数値書式は `Intl.NumberFormat` に `halfEven` を指定します。`integer` でちょうど中間の値を丸めると、近い偶数を選ぶため 2.5 は 2、3.5 は 4、−2.5 は −2 になります。`roundingMode` を無視する環境では既定の丸め方が使われ、2.5 が 3 になることがあります。
+
 ### 引数の型と実行時のエラー {#引数と移行方法}
 
 TypeScript が文言を特定できる場合は、**どれか1つの分岐にしか登場しない引数も必須**です。先ほどの `upload` なら、失敗時にも `status`、`name`、`count` の3つを渡します。
@@ -209,4 +221,4 @@ TypeScript が文言を特定できる場合は、**どれか1つの分岐にし
 | React | ロケールプロバイダーの内側で `useI18n(messages, icu)` |
 | Vue / Solid | `createI18n({ messages, locale: "ja", interpolationFormat: icu })` |
 
-i18n-at は [ICU MessageFormat 1](https://unicode-org.github.io/icu/userguide/format_parse/messages/) の一部に対応しています。単独で序数を整形する `{rank, ordinal}`、`choice`、数値・日付・時刻の明示的な書式やスケルトン、MessageFormat 2 は未対応です。
+i18n-at は [ICU MessageFormat 1](https://unicode-org.github.io/icu/userguide/format_parse/messages/) の一部に対応しています。単独で序数を整形する `{rank, ordinal}`、`choice`、通貨・日付・時刻の書式、スケルトン、MessageFormat 2 は未対応です。

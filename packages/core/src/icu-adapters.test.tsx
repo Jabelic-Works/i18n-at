@@ -1,0 +1,47 @@
+import { renderToStaticMarkup } from "react-dom/server";
+import { createComponent, createRoot, flatten } from "solid-js";
+import { expect, it } from "vitest";
+import { createSSRApp } from "vue";
+import { I18nClientProvider, useI18n } from "./client-only";
+import { icu } from "./icu";
+import { getI18n } from "./index";
+import { createI18n as createSolidI18n } from "./solid";
+import { createI18n as createVueI18n } from "./vue";
+
+it.each([
+  { message: "{n, number}", n: 1234.5, expected: "1,234.5" },
+  { message: "{n, number, integer}", n: 2.5, expected: "2" },
+  { message: "{n, number, percent}", n: 0.25, expected: "25%" },
+] as const)("renders $message consistently on the server and in React, Vue and Solid", ({
+  message, n, expected,
+}) => {
+  const messages = { en: { label: message } };
+  const options = { messages, locale: "en", interpolationFormat: icu } as const;
+  expect(getI18n(messages, "en", icu).t("label", { n })).toBe(expected);
+
+  function Label() {
+    return useI18n(messages, icu).t("label", { n });
+  }
+  const html = renderToStaticMarkup(
+    <I18nClientProvider locale="en"><Label /></I18nClientProvider>,
+  );
+  expect(html).toBe(expected);
+
+  const vue = createVueI18n(options);
+  const { t } = createSSRApp({}).use(vue).runWithContext(vue.useI18n);
+  expect(t("label", { n })).toBe(expected);
+
+  const solid = createSolidI18n(options);
+  createRoot((dispose) => {
+    try {
+      const label = createComponent(solid.I18nProvider, {
+        get children() {
+          return solid.useI18n().t("label", { n });
+        },
+      });
+      expect(flatten(label)).toBe(expected);
+    } finally {
+      dispose();
+    }
+  });
+});

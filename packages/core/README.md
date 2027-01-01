@@ -41,7 +41,7 @@ Call `getI18n` again when the locale changes. `i18n-at/server` exports the same 
 
 ### ICU MessageFormat 1
 
-Import the optional formatter for [counts, rankings and named choices](https://i18n-at-docs.jabelic.workers.dev/essentials/message-format-syntax#icu-messageformat-1). Versions through 0.5.0 do not include this entry point.
+Import the optional formatter for [ICU MessageFormat 1](https://i18n-at-docs.jabelic.workers.dev/essentials/message-format-syntax#icu-messageformat-1). Versions through 0.5.0 do not include this entry point.
 
 ```ts
 import { getI18n } from "i18n-at";
@@ -53,6 +53,7 @@ t(m.files, { n: 2 }); // "2 files"
 const place = "{rank, selectordinal, one {#st} two {#nd} few {#rd} other {#th}}";
 t(place, { rank: 2 }); // "2nd"
 t(place, { rank: 12 }); // "12th"
+t("{rate, number, percent}", { rate: 0.25 }); // "25%"
 ```
 
 ### Vue (optional)

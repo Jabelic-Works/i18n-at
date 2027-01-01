@@ -42,7 +42,7 @@ const { messages } = defineMessages({
 
 ## ICU MessageFormat 1
 
-Use the optional `icu` formatter for counts, rankings and named choices. It requires a build that exports `i18n-at/icu`. Versions through 0.5.0 do not include it.
+Use the optional `icu` formatter for counts, rankings, named choices and localized numbers. It requires a build that exports `i18n-at/icu`. Versions through 0.5.0 do not include it.
 
 ```ts
 import { defineMessages, getI18n } from "i18n-at";
@@ -87,10 +87,22 @@ t(place, { rank: 21 }); // "21st"
 
 Japanese uses `other` for every rank. For example, `{rank, selectordinal, other {第#位}}` with `rank: 2` displays `第2位` in Japanese.
 
+### Formatting numbers
+
+Use `{n}` when the value can be text or a number. Choose `{n, number}` to require a finite number. The locale controls grouping, decimal separators and percent signs.
+
+```ts
+t("{n, number}", { n: 1234.5 }); // "1,234.5"
+t("{n, number, integer} kg", { n: 2.5 }); // "2 kg"
+t("{rate, number, percent}", { rate: 0.25 }); // "25%"
+```
+
+Pass a ratio to `percent`. For example, 0.25 means one quarter. Number styles request `halfEven` rounding from `Intl.NumberFormat`. At a tie, `integer` rounds to the nearest even integer, so 2.5 becomes 2, 3.5 becomes 4 and −2.5 becomes −2. Runtimes that ignore `roundingMode` use their default rounding and may display 3 for 2.5.
+
 ### Arguments and migration
 
 For literal messages and known paths, TypeScript requires the keys from all possible branches. Use finite numbers for `plural` and `selectordinal`, strings for `select` and either for simple arguments. A count and a rank can share a numeric key. Using that key for a string selector as well makes its type `never`.
 
 At runtime only selected branches read values. A missing key throws `Missing interpolation parameter: key`. Invalid values throw `TypeError`. Malformed or unsupported patterns throw `SyntaxError` even in unused branches. Nesting is limited to 64 choices.
 
-Migrate one catalog at a time. Keep `legacy` (the default), `intl`, `double` or `none` for existing translators. Convert `{$name}` and <code v-pre>{{name}}</code> to `{name}` and quote literal braces before enabling ICU. This [MessageFormat 1 subset](https://unicode-org.github.io/icu/userguide/format_parse/messages/) excludes the standalone `{rank, ordinal}` formatter, `choice`, explicit number, date and time styles, skeletons and MessageFormat 2.
+Migrate one catalog at a time. Keep `legacy` (the default), `intl`, `double` or `none` for existing translators. Convert `{$name}` and <code v-pre>{{name}}</code> to `{name}` and quote literal braces before enabling ICU. This [MessageFormat 1 subset](https://unicode-org.github.io/icu/userguide/format_parse/messages/) excludes the standalone `{rank, ordinal}` formatter, `choice`, currency, date and time styles, skeletons and MessageFormat 2.
