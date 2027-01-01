@@ -1,7 +1,7 @@
 {
   "compilerOptions": {
     "target": "ES2018",
-    "lib": ["DOM", "DOM.Iterable", "ES2018"],
+    "lib": ["DOM", "DOM.Iterable", "ES2018", "ES2020.Intl", "ES2023.Intl"],
     "allowJs": true,
     "skipLibCheck": true,
     "esModuleInterop": true,

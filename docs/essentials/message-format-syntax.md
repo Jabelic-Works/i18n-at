@@ -42,7 +42,7 @@ const { messages } = defineMessages({
 
 ## ICU MessageFormat 1
 
-Use the optional `icu` formatter for counts, rankings, named choices and localized numbers. It requires a build that exports `i18n-at/icu`. Versions through 0.5.0 do not include it.
+Use the optional `icu` formatter for counts, rankings, named choices, numbers, dates and times. It requires a build that exports `i18n-at/icu`. Versions through 0.5.0 do not include it.
 
 ```ts
 import { defineMessages, getI18n } from "i18n-at";
@@ -130,10 +130,48 @@ getI18n(events, "ja", tokyo).t("hour", { at }); // "0:30"
 
 Use the same timestamp, locale and time zone for server rendering and browser hydration. A formatter keeps its own zone, so different requests can render concurrently. Pass `date.getTime()` for a JavaScript `Date`. Text, non-finite values and timestamps outside the JavaScript date range raise `TypeError`. An invalid time zone raises `RangeError` when you create the formatter.
 
+### Supported syntax
+
+| Message | Behavior |
+| --- | --- |
+| `{name}` | Insert text or a localized number. |
+| `{role, select, …}` | Choose by string. |
+| `{n, plural, …}` or `{n, selectordinal, …}` | Choose by count or rank. |
+| `{n, number}` or `{n, number, integer}` | Display a decimal or round to a whole number. |
+| `{n, number, percent}` | Multiply a ratio by 100 and display a percentage. |
+| `{n, number, ::percent}` | Display the value as a percentage at its original scale, with up to six fractional digits. |
+| `{n, number, ::currency/USD}` | Display an amount in the specified currency. |
+| `{at, date}` or `{at, time}` | Use `short`, `medium` (default), `long` or `full`. |
+| `{at, date, ::yMMMd}` | Show a numeric year and day with a short month in local order. |
+| `{at, time, ::Hm}` | Show hours (0–23) and minutes in the formatter's time zone. |
+
+The `::` prefix introduces a skeleton. Choose `percent` for a ratio and `::percent` for a value already expressed in percent. Date and time skeletons use the same timestamp and zone as named styles.
+
+```ts
+t("{n, number, percent}", { n: 0.25 }); // "25%"
+t("{n, number, ::percent}", { n: 0.25 }); // "0.25%"
+t("{at, date, ::yMMMd} {at, time, ::Hm}", { at }); // "Dec 30, 2026 15:30"
+```
+
+Only the skeletons above are supported. Use one per argument. Combining tokens, adding fields such as seconds to `::Hm` or applying a time skeleton to a date raises `SyntaxError`.
+
 ### Arguments and migration
 
-For literal messages and known paths, TypeScript requires the keys from all possible branches. Use finite numbers for `plural` and `selectordinal`, strings for `select` and either for simple arguments. A count and a rank can share a numeric key. Using that key for a string selector as well makes its type `never`.
+For literal messages and known paths, TypeScript requires the keys from all possible branches. Use finite numbers for `plural`, `selectordinal` and `number`, timestamps in milliseconds for `date` and `time`, strings for `select` and text or numbers for simple arguments. A count and a rank can share a numeric key. Using that key for a string selector as well makes its type `never`.
 
 At runtime only selected branches read values. A missing key throws `Missing interpolation parameter: key`. Invalid values throw `TypeError`. Malformed or unsupported patterns throw `SyntaxError` even in unused branches. Nesting is limited to 64 choices.
 
-Migrate one catalog at a time. Keep `legacy` (the default), `intl`, `double` or `none` for existing translators. Convert `{$name}` and <code v-pre>{{name}}</code> to `{name}` and quote literal braces before enabling ICU. This [MessageFormat 1 subset](https://unicode-org.github.io/icu/userguide/format_parse/messages/) excludes the standalone `{rank, ordinal}` formatter, `choice`, custom date patterns, skeletons other than currency and MessageFormat 2.
+Migrate one catalog at a time. Keep `legacy` (the default), `intl`, `double` or `none` for existing translators. Convert `{$name}` and <code v-pre>{{name}}</code> to `{name}` and quote literal braces before enabling ICU. This [MessageFormat 1 subset](https://unicode-org.github.io/icu/userguide/format_parse/messages/) excludes `choice`, `spellout`, standalone `ordinal`, `duration`, custom patterns and MessageFormat 2.
+
+### Migrating from choice
+
+For nonnegative whole counts, replace a deprecated `choice` pattern such as `{n, choice, 0#No files|1#One file|1<{n} files}` with exact matches in `plural`.
+
+```ts
+const fileCount = "{n, plural, =0 {No files} =1 {One file} other {# files}}";
+t(fileCount, { n: 0 }); // "No files"
+t(fileCount, { n: 1 }); // "One file"
+t(fileCount, { n: 2 }); // "2 files"
+```
+
+For ranges such as “under 10” and “10 or more”, compute a category in the application and pass it to `select`. Plural categories follow the language's grammar and cannot express arbitrary thresholds.

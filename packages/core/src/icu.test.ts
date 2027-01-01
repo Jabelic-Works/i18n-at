@@ -67,7 +67,6 @@ describe("number", () => {
     "{n, number, }",
     "{n, number, integer, percent}",
     "{n, number, integer {branch}}",
-    "{n, number, ::percent}",
     "{n, number, integer",
   ])("rejects malformed or unsupported syntax in %s", (pattern) => {
     expect(() => icu.format(pattern, "en", { n: 1 })).toThrow(SyntaxError);

@@ -33,6 +33,11 @@ for (const translate of [getI18n, getServerI18n]) {
   const at: string extends Timestamp ? never : Timestamp = 1798644600000;
   if (tokyo.t(hour, { at }) !== "0:30") throw new Error("Unexpected ICU time");
 
+  const summary = "{at, date, ::yMMMd} {at, time, ::Hm} ({n, number, ::percent})";
+  if (formatted.t(summary, { at, n: 0.25 }) !== "Dec 30, 2026 15:30 (0.25%)") {
+    throw new Error("Unexpected ICU skeletons");
+  }
+
   const en = translate(messages, "en");
   if (en.t(en.m.hello) !== "Hello!" || en.t("hello") !== "Hello!") {
     throw new Error("English should not require the Japanese placeholder");

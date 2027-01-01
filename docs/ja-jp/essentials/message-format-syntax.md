@@ -224,12 +224,38 @@ getI18n(events, "ja", tokyo).t("hour", { at }); // "0:30"
 
 サーバーでの描画とブラウザでのハイドレーションには同じ時刻、ロケール、タイムゾーンを使います。設定はフォーマッターごとに独立し、同時に処理する別のリクエストには影響しません。`Date` オブジェクトは `date.getTime()` で数値に変換します。文字列、非有限値、JavaScript の日付範囲を超えた数値を渡すと `TypeError`、無効なタイムゾーンでフォーマッターを作ると `RangeError` が発生します。
 
+### 対応している記法
+
+| 記法 | 動作 |
+| --- | --- |
+| `{name}` | 文字列やロケールに合わせた数値を表示します。 |
+| `{role, select, …}` | 文字列で分岐します。 |
+| `{n, plural, …}`、`{n, selectordinal, …}` | 件数や順位で分岐します。 |
+| `{n, number}`、`{n, number, integer}` | 数値を表示するか、整数に丸めて表示します。 |
+| `{n, number, percent}` | 比率を100倍してパーセントで表示します。 |
+| `{n, number, ::percent}` | 数値をそのままパーセントで表示します。小数点以下は最大6桁です。 |
+| `{n, number, ::currency/USD}` | 指定した通貨で金額を表示します。 |
+| `{at, date}`、`{at, time}` | `short`、`medium`（既定）、`long`、`full` を指定できます。 |
+| `{at, date, ::yMMMd}` | 年と日を数値、月を短い形式で、ロケールに合わせた順序で表示します。 |
+| `{at, time, ::Hm}` | 設定したタイムゾーンの時（0〜23）と分を表示します。 |
+
+`::` で始まる書式をスケルトンと呼びます。比率を渡すときは `percent`、すでにパーセント単位の値を渡すときは `::percent` を使います。日付・時刻のスケルトンでも、先ほどと同じ Unix 時刻とタイムゾーンを使います。
+
+```ts
+ja.t("{n, number, percent}", { n: 0.25 }); // "25%"
+ja.t("{n, number, ::percent}", { n: 0.25 }); // "0.25%"
+ja.t("{at, date, ::yMMMd} {at, time, ::Hm}", { at }); // "2026年12月30日 15:30"
+```
+
+スケルトンは表にあるものを引数ごとに1つだけ使えます。複数の指定を組み合わせたり、`::Hm` に秒を加えたり、日付に時刻用のスケルトンを指定したりすると `SyntaxError` になります。
+
 ### 引数の型と実行時のエラー {#引数と移行方法}
 
 TypeScript が文言を特定できる場合は、**どれか1つの分岐にしか登場しない引数も必須**です。先ほどの `upload` なら、失敗時にも `status`、`name`、`count` の3つを渡します。
 
 - `select` の引数（`status`）には文字列を渡します。
-- `plural` の引数（`count`）と `selectordinal` の引数（`rank`）には有限の数値を渡します。
+- `plural` の引数（`count`）、`selectordinal` の引数（`rank`）、`number` には有限の数値を渡します。
+- `date` と `time` にはミリ秒単位の Unix 時刻を数値で渡します。
 - 単純な `{name}` には文字列または数値を渡せます。数値は現在のロケールに合わせて表示されます。
 
 `plural` と `selectordinal` は同じ数値を共有できます。`select` には別の引数名を使います。数値と文字列の両方を満たす値はないため、同じ名前を使うと TypeScript はその引数の型を `never` と推論します。
@@ -252,4 +278,17 @@ TypeScript が文言を特定できる場合は、**どれか1つの分岐にし
 | React | ロケールプロバイダーの内側で `useI18n(messages, icu)` |
 | Vue / Solid | `createI18n({ messages, locale: "ja", interpolationFormat: icu })` |
 
-i18n-at は [ICU MessageFormat 1](https://unicode-org.github.io/icu/userguide/format_parse/messages/) の一部に対応しています。単独で序数を整形する `{rank, ordinal}`、`choice`、任意の日付パターン、通貨以外のスケルトン、MessageFormat 2 は未対応です。
+i18n-at は [ICU MessageFormat 1](https://unicode-org.github.io/icu/userguide/format_parse/messages/) の一部に対応しています。`choice`、`spellout`、単独で序数を整形する `ordinal`、`duration`、任意の書式パターン、MessageFormat 2 は未対応です。
+
+### choice からの移行
+
+件数が0以上の整数なら、非推奨の `choice` を使った `{n, choice, 0#No files|1#One file|1<{n} files}` は、`plural` の完全一致で書き換えられます。
+
+```ts
+const fileCount = "{n, plural, =0 {No files} =1 {One file} other {# files}}";
+en.t(fileCount, { n: 0 }); // "No files"
+en.t(fileCount, { n: 1 }); // "One file"
+en.t(fileCount, { n: 2 }); // "2 files"
+```
+
+「10未満」「10以上」のように範囲で分ける場合は、アプリ側で区分を決め、`select` に渡します。`plural` のカテゴリは言語ごとの文法で決まるため、任意の境界値は指定できません。
