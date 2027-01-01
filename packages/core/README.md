@@ -55,7 +55,10 @@ t(place, { rank: 2 }); // "2nd"
 t(place, { rank: 12 }); // "12th"
 t("{rate, number, percent}", { rate: 0.25 }); // "25%"
 t("{price, number, ::currency/USD}", { price: 1234 }); // "$1,234.00"
+t("{at, date, long}", { at: 1798644600000 }); // "December 30, 2026"
 ```
+
+Dates and times take Unix timestamps in milliseconds. The default zone is UTC. Import `createIcu` from `i18n-at/icu` to pass `createIcu({ timeZone: "Asia/Tokyo" })` to both the server and client.
 
 ### Vue (optional)
 

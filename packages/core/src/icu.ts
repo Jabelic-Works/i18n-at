@@ -1,10 +1,10 @@
 import { cached } from "./icu-cache";
-import { numberOptions } from "./icu-formats";
+import { dateTimeOptions, numberOptions } from "./icu-formats";
 
 type Params = Record<string, string | number>;
 type Context = {
   params: Params;
-  formats: ReturnType<typeof formatsFor>;
+  formats: ReturnType<typeof localeFormats>;
 };
 type Render = (context: Context, pound?: number) => string;
 
@@ -77,13 +77,17 @@ function compile(pattern: string): Render {
     space();
     const kind = identifier();
     space();
-    if (kind === "number") {
-      const style = readStyle();
-      if (!numberOptions(style)) fail(`unsupported number style ${style}`);
+    if (kind === "number" || kind === "date" || kind === "time") {
+      const style = readStyle() || (kind === "number" ? "" : "medium");
+      const options = kind === "number" ? numberOptions(style) : dateTimeOptions(kind, style);
+      if (!options) fail(`unsupported ${kind} style ${style}`);
       return (ctx) => {
         const input = value(ctx);
         if (typeof input !== "number") throw new TypeError(`Expected number for ${kind}: ${name}`);
-        return ctx.formats.number(style).format(input);
+        if (kind !== "number" && Math.abs(input) > 8_640_000_000_000_000) {
+          throw new TypeError(`Invalid timestamp for ${kind}: ${name}`);
+        }
+        return ctx.formats[kind](style).format(input);
       };
     }
     const isPlural = kind === "plural" || kind === "selectordinal";
@@ -166,17 +170,24 @@ function compile(pattern: string): Render {
   return message(0, false);
 }
 
-// Cache compiled patterns and locale data separately, never request parameters.
+// The compiled pattern gets its locale and time zone from the render context.
 const patternFor = cached(256, compile);
-const formatsFor = cached(16, (locale) => {
+
+function localeFormats(locale: string, timeZone: string) {
   let plainNumber: Intl.NumberFormat | undefined;
   let cardinal: Intl.PluralRules | undefined;
   let ordinal: Intl.PluralRules | undefined;
+  const dates = (kind: "date" | "time") =>
+    cached(8, (style) =>
+      new Intl.DateTimeFormat(locale, { timeZone, ...dateTimeOptions(kind, style) }),
+    );
   return {
     get plainNumber() {
       return (plainNumber ??= new Intl.NumberFormat(locale));
     },
     number: cached(16, (style) => new Intl.NumberFormat(locale, numberOptions(style))),
+    date: dates("date"),
+    time: dates("time"),
     get plural() {
       return (cardinal ??= new Intl.PluralRules(locale));
     },
@@ -184,16 +195,26 @@ const formatsFor = cached(16, (locale) => {
       return (ordinal ??= new Intl.PluralRules(locale, { type: "ordinal" }));
     },
   };
-});
+}
+
+/** Format Unix timestamps in milliseconds in a fixed time zone, defaulting to UTC. */
+export function createIcu({ timeZone = "UTC" }: { timeZone?: string } = {}) {
+  // Validate once at creation. A formatter owns its locale caches across renders.
+  const zone = timeZone === "UTC"
+    ? timeZone
+    : new Intl.DateTimeFormat("en", { timeZone }).resolvedOptions().timeZone;
+  const formatsFor = cached(16, (locale) => localeFormats(locale, zone));
+  return {
+    kind: "icu",
+    format(text: string, locale: string, params: Params = {}) {
+      // Braces can start arguments or syntax errors. Doubled apostrophes need decoding.
+      if (!/[{}]|''/.test(text)) return text;
+      // Avoid holding unusually large, one-off patterns in the shared cache.
+      const render = text.length > 4096 ? compile(text) : patternFor(text);
+      return render({ formats: formatsFor(locale), params });
+    },
+  } as const;
+}
 
 /** Pass this formatter to getI18n or a framework adapter to enable ICU MessageFormat 1. */
-export const icu = {
-  kind: "icu",
-  format(text: string, locale: string, params: Params = {}) {
-    // Braces can start arguments or syntax errors. Doubled apostrophes need decoding.
-    if (!/[{}]|''/.test(text)) return text;
-    // Avoid holding unusually large, one-off patterns in the shared cache.
-    const render = text.length > 4096 ? compile(text) : patternFor(text);
-    return render({ formats: formatsFor(locale), params });
-  },
-} as const;
+export const icu = createIcu();

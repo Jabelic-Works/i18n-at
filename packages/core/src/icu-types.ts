@@ -20,7 +20,7 @@ type AfterQuote<Text extends string> = Text extends `${string}'${infer Tail}`
 
 type PluralChoice = "plural" | "selectordinal";
 type Choice = PluralChoice | "select";
-type Styled = "number";
+type Styled = "number" | "date" | "time";
 export type IcuArgument = [string, Choice | Styled | "simple"];
 
 // Skip prose in one step, so long translations don't exhaust TypeScript's recursion limit.
