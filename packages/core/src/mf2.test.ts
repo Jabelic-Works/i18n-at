@@ -23,6 +23,11 @@ describe("MF2 text and variables", () => {
       .toBe("Ada 2");
   });
 
+  it("accepts non-enumerable own properties", () => {
+    const params = Object.defineProperty({}, "name", { value: "Ada" });
+    expect(plain.format("{$name}", "en", params)).toBe("Ada");
+  });
+
   it("accepts explicit values for names that also exist on Object.prototype", () => {
     expect(plain.format("{$constructor}", "en", { constructor: "Ada" })).toBe("Ada");
     expect(plain.format("{$__proto__}", "en", { ["__proto__"]: "Ada" })).toBe("Ada");
@@ -65,6 +70,25 @@ describe("MF2 numeric functions", () => {
 });
 
 describe("MF2 declarations and matching", () => {
+  it("resolves input options from local declarations even when parameters shadow them", () => {
+    const text = `.local $digits = {2}
+.input {$n :number minimumFractionDigits=$digits}
+{{{$n}}}`;
+    expect(plain.format(text, "en", { n: 1 })).toBe("1.00");
+    expect(plain.format(text, "en", { n: 1, digits: 3 })).toBe("1.00");
+  });
+
+  it("uses the current input for local options and keeps selectors bound to the result", () => {
+    const text = `.local $digits = {$precision :integer}
+.input {$n :number minimumFractionDigits=$digits}
+.match $n
+one {{One}}
+* {{{$n}}}`;
+    expect(plain.format(text, "en", { n: 1, precision: 0 })).toBe("One");
+    expect(plain.format(text, "en", { n: 1, precision: 2 })).toBe("1.00");
+    expect(() => plain.format(text, "en", { precision: 2 })).toThrow("$n");
+  });
+
   it("tries an exact match, a plural category and the fallback in order", () => {
     const files = `.input {$n :number}
 .match $n
