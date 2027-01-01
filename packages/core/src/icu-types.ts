@@ -20,7 +20,8 @@ type AfterQuote<Text extends string> = Text extends `${string}'${infer Tail}`
 
 type PluralChoice = "plural" | "selectordinal";
 type Choice = PluralChoice | "select";
-export type IcuArgument = [string, Choice | "simple"];
+type Styled = "number";
+export type IcuArgument = [string, Choice | Styled | "simple"];
 
 // Skip prose in one step, so long translations don't exhaust TypeScript's recursion limit.
 type Before<
@@ -51,21 +52,20 @@ export type IcuArguments<
           : IcuArguments<Rest, Stack, false, Found>
       : Char extends "{"
         ? Rest extends `${infer Head}}${infer Tail}`
-          ? Head extends `${infer Name},${infer Kind},${infer Options}`
-            ? IcuArguments<
-                `${Options}}${Tail}`,
-                [Trim<Kind>, ...Stack],
-                true,
-                Found | [Trim<Name>, Trim<Kind> & Choice]
-              >
+          ? Head extends `${infer Name},${infer Spec}`
+            ? Trim<Before<Spec, ",">> extends infer Kind extends string
+              ? Kind extends Choice
+                ? IcuArguments<`${Spec}}${Tail}`, [Kind, ...Stack], true, Found | [Trim<Name>, Kind]>
+                : IcuArguments<Tail, Stack, false, Found | [Trim<Name>, Kind & Styled]>
+              : never
             : IcuArguments<Tail, Stack, false, Found | [Trim<Head>, "simple"]>
           : Found
         : IcuArguments<Rest, Stack, Char extends "}" ? true : false, Found>
   : Found;
 
-type KeysFor<Args extends IcuArgument, Kind extends Choice> = Extract<Args, [string, Kind]>[0];
+type KeysFor<Args extends IcuArgument, Kind extends Choice | Styled> = Extract<Args, [string, Kind]>[0];
 
-// Counts and ranks can share a number. A string selector needs a separate key.
+// All numeric uses can share a key. A string selector needs a separate key.
 export type IcuValue<Args extends IcuArgument, K extends string> =
-  (K extends KeysFor<Args, PluralChoice> ? number : string | number) &
+  (K extends KeysFor<Args, PluralChoice | Styled> ? number : string | number) &
   (K extends KeysFor<Args, "select"> ? string : string | number);

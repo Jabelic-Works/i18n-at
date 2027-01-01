@@ -1,4 +1,5 @@
 import { cached } from "./icu-cache";
+import { numberOptions } from "./icu-formats";
 
 type Params = Record<string, string | number>;
 type Context = {
@@ -40,6 +41,17 @@ function compile(pattern: string): Render {
     return Number.isFinite(n) ? n : fail("non-finite number");
   }
 
+  // A style consumes the rest of a simple argument. Only choices open branches.
+  function readStyle() {
+    if (take("}")) return "";
+    expect(",");
+    space();
+    const style = read(/[^\p{Pattern_White_Space}{},]+/uy, "style");
+    space();
+    expect("}");
+    return style;
+  }
+
   function argument(depth: number): Render {
     space();
     const name = identifier();
@@ -55,16 +67,25 @@ function compile(pattern: string): Render {
     if (take("}")) {
       return (ctx) => {
         const input = value(ctx);
-        return typeof input === "number" ? ctx.formats.numbers.format(input) : input;
+        return typeof input === "number" ? ctx.formats.plainNumber.format(input) : input;
       };
     }
 
     expect(",");
     space();
     const kind = identifier();
+    space();
+    if (kind === "number") {
+      const style = readStyle();
+      if (!numberOptions(style)) fail(`unsupported number style ${style}`);
+      return (ctx) => {
+        const input = value(ctx);
+        if (typeof input !== "number") throw new TypeError(`Expected number for ${kind}: ${name}`);
+        return ctx.formats.number(style).format(input);
+      };
+    }
     const isPlural = kind === "plural" || kind === "selectordinal";
     if (!isPlural && kind !== "select") fail(`unsupported argument type ${kind}`);
-    space();
     expect(",");
     space();
     let offset = 0;
@@ -130,7 +151,7 @@ function compile(pattern: string): Render {
       } else {
         if (literal) parts.push(literal);
         literal = "";
-        parts.push(char === "{" ? argument(depth) : (ctx, n = 0) => ctx.formats.numbers.format(n));
+        parts.push(char === "{" ? argument(depth) : (ctx, n = 0) => ctx.formats.plainNumber.format(n));
       }
     }
     if (depth) expect("}");
@@ -146,10 +167,14 @@ function compile(pattern: string): Render {
 // Cache compiled patterns and locale data separately, never request parameters.
 const patternFor = cached(256, compile);
 const formatsFor = cached(16, (locale) => {
+  let plainNumber: Intl.NumberFormat | undefined;
   let cardinal: Intl.PluralRules | undefined;
   let ordinal: Intl.PluralRules | undefined;
   return {
-    numbers: new Intl.NumberFormat(locale),
+    get plainNumber() {
+      return (plainNumber ??= new Intl.NumberFormat(locale));
+    },
+    number: cached(16, (style) => new Intl.NumberFormat(locale, numberOptions(style))),
     get plural() {
       return (cardinal ??= new Intl.PluralRules(locale));
     },

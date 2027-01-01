@@ -19,6 +19,11 @@ for (const translate of [getI18n, getServerI18n]) {
   const rank: string extends Rank ? never : Rank = 2;
   if (formatted.t(place, { rank }) !== "2nd") throw new Error("Unexpected ICU ordinal");
 
+  const rate = "{n, number, percent}";
+  type Ratio = Parameters<typeof formatted.t<typeof rate>>[1]["n"];
+  const ratio: string extends Ratio ? never : Ratio = 0.25;
+  if (formatted.t(rate, { n: ratio }) !== "25%") throw new Error("Unexpected ICU percent");
+
   const en = translate(messages, "en");
   if (en.t(en.m.hello) !== "Hello!" || en.t("hello") !== "Hello!") {
     throw new Error("English should not require the Japanese placeholder");

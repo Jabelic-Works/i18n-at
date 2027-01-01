@@ -48,6 +48,20 @@ describe("ICU caches", () => {
     }
   });
 
+  it("reuses number formats by locale and style without caching values", () => {
+    const numbers = vi.spyOn(Intl, "NumberFormat");
+    try {
+      const percent = "{n, number, percent}";
+      expect(icu.format(percent, "en-CA", { n: 0.25 })).toBe("25%");
+      expect(icu.format("{n, number, integer}", "en-CA", { n: 0.25 })).toBe("0");
+      expect(icu.format(percent, "fr-FR", { n: 0.25 })).toContain("25");
+      expect(icu.format("Share: {n, number, percent}", "en-CA", { n: 0.5 })).toBe("Share: 50%");
+      expect(numbers).toHaveBeenCalledTimes(3);
+    } finally {
+      numbers.mockRestore();
+    }
+  });
+
   it("creates cardinal and ordinal rules only when a category is needed and reuses each", () => {
     const count = "{n, plural, one {# file} other {# files}}";
     const rank = "{n, selectordinal, =0 {Unranked} two {#nd} other {#th}}";

@@ -52,6 +52,23 @@ it("requires a numeric rank for literals, known paths and a catalog spanning loc
   expect(() => race.t(dynamic, { rank: "2" })).toThrow(TypeError);
 });
 
+it("checks explicit number arguments in literals and multilingual paths", () => {
+  const size = "{n, number, integer} {label}";
+  const catalog = { en: { size }, ja: { size: "{n}{label}" } } as const;
+  const en = getI18n<typeof catalog>(catalog, "en", icu);
+  expectTypeOf<Parameters<typeof en.t<"size">>[1]>().toEqualTypeOf<{
+    n: number;
+    label: string | number;
+  }>();
+  expect(en.t(en.m.size, { n: 2.5, label: "kg" })).toBe("2 kg");
+  // @ts-expect-error A styled number cannot be a string.
+  expect(() => t(size, { n: "2", label: "kg" })).toThrow(TypeError);
+  // @ts-expect-error A following placeholder is still required.
+  expect(() => t(size, { n: 2 })).toThrow("Missing interpolation parameter: label");
+  const dynamic: string = "size";
+  expect(() => en.t(dynamic, { n: "2", label: "kg" })).toThrow(TypeError);
+});
+
 it("uses one number as a rank and a count in the same message", () => {
   const last = `{n, selectordinal, one {#st} two {#nd} few {#rd} other {#th}} of {n, plural,
     one {# entry}

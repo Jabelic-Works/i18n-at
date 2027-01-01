@@ -19,6 +19,21 @@ describe("IcuArguments", () => {
     expectTypeOf<Args>().toEqualTypeOf<["count", "plural"] | ["count", "simple"]>();
   });
 
+  it("keeps the argument after an integer style and skips quoted formats", () => {
+    type Args = IcuArguments<"'{ignored, number}' { n , number , integer } {label}">;
+    expectTypeOf<Args>().toEqualTypeOf<["n", "number"] | ["label", "simple"]>();
+  });
+
+  it("resumes the enclosing choice after a numeric placeholder", () => {
+    type Args = IcuArguments<`{kind, select,
+      ratio {{n, number, percent}}
+      other {{n, number}}
+    }{label}`>;
+    expectTypeOf<Args>().toEqualTypeOf<
+      ["kind", "select"] | ["n", "number"] | ["label", "simple"]
+    >();
+  });
+
   it("counts only the plural argument, ignoring offset, selectors and #", () => {
     type Args = IcuArguments<`{ total , plural ,
       offset:1 =0 {Nobody} one {You and one guest} other {You and # guests}
@@ -113,6 +128,12 @@ describe("IcuValue", () => {
   it("requires a string for a select even when the selector also appears as text", () => {
     type Args = IcuArguments<"{role} {role, select, admin {access} other {view}}">;
     expectTypeOf<IcuValue<Args, "role">>().toEqualTypeOf<string>();
+  });
+
+  it("requires a number across translations even if one locale uses a plain argument", () => {
+    type Args = IcuArguments<"{n, number}" | "{n}">;
+    expectTypeOf<IcuValue<Args, "n">>().toEqualTypeOf<number>();
+    expectTypeOf<IcuValue<Args | ["n", "select"], "n">>().toBeNever();
   });
 
   it("accepts one number for both a rank and a count", () => {

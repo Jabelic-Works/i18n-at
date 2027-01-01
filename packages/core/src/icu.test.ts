@@ -22,6 +22,63 @@ describe("named arguments", () => {
   });
 });
 
+describe("number", () => {
+  it("formats a decimal in the active locale", () => {
+    const pattern = "{amount, number}";
+    expect(icu.format(pattern, "en-US", { amount: 1234.5 })).toBe("1,234.5");
+    expect(icu.format(pattern, "de-DE", { amount: 1234.5 })).toBe("1.234,5");
+  });
+
+  it("accepts text in a plain argument but requires a number for an explicit format", () => {
+    expect(icu.format("{n}", "en", { n: "001" })).toBe("001");
+    expect(() => icu.format("{n, number}", "en", { n: "001" })).toThrow(TypeError);
+  });
+
+  it.each([NaN, Infinity, -Infinity])("rejects %s", (n) => {
+    expect(() => icu.format("{n, number, integer}", "en", { n })).toThrow(TypeError);
+  });
+
+  it.each([
+    [2.5, "2"],
+    [3.5, "4"],
+    [-2.5, "-2"],
+    [-3.5, "-4"],
+  ])("integer rounds the tie %s to the even neighbor %s", (n, result) => {
+    expect(icu.format("{n, number, integer}", "en", { n })).toBe(result);
+  });
+
+  it("formats a ratio as a percent and can reuse it as a decimal", () => {
+    const pattern = "{rate, number, percent} = {rate, number}";
+    expect(icu.format(pattern, "en-US", { rate: 0.25 })).toBe("25% = 0.25");
+  });
+
+  it("reads the formatted value only in the selected branch", () => {
+    const pattern = "{state, select, ready {{ n , number , integer } {unit}} other {Pending}}";
+    expect(icu.format(pattern, "en", { state: "waiting" })).toBe("Pending");
+    expect(icu.format(pattern, "en", { state: "ready", n: 2.5, unit: "kg" })).toBe("2 kg");
+  });
+
+  it("keeps a quoted number format literal", () => {
+    expect(icu.format("'{n, number, percent}' {x}", "en", { x: 1 })).toBe("{n, number, percent} 1");
+  });
+
+  it.each([
+    "{n, number, unknown}",
+    "{n, number, }",
+    "{n, number, integer, percent}",
+    "{n, number, integer {branch}}",
+    "{n, number, ::percent}",
+    "{n, number, integer",
+  ])("rejects malformed or unsupported syntax in %s", (pattern) => {
+    expect(() => icu.format(pattern, "en", { n: 1 })).toThrow(SyntaxError);
+  });
+
+  it("checks the style even when its branch is unused", () => {
+    const pattern = "{n, plural, one {OK} other {{price, number, unknown}}}";
+    expect(() => icu.format(pattern, "en", { n: 1 })).toThrow(SyntaxError);
+  });
+});
+
 describe("plural", () => {
   const items = "{count, plural, =0 {No items} one {# item} other {# items}}";
 
@@ -325,7 +382,6 @@ describe("invalid syntax", () => {
 describe("unsupported ICU syntax", () => {
   it.each([
     ["ordinal", "{rank, ordinal}"],
-    ["number", "{price, number}"],
     ["date", "{day, date}"],
     ["time", "{start, time}"],
     ["choice", "{n, choice, 0#none}"],
