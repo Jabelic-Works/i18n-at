@@ -37,6 +37,16 @@ describe("IcuArguments", () => {
     >();
   });
 
+  it("finds an ordinal inside a select and continues past its branches", () => {
+    type Args = IcuArguments<`{state, select,
+      done {{ rank , selectordinal , offset:1 =1 {Host} one {#st} other {#{suffix}}}}
+      other {Pending}
+    } in {event}`>;
+    expectTypeOf<Args>().toEqualTypeOf<
+      ["state", "select"] | ["rank", "selectordinal"] | ["suffix", "simple"] | ["event", "simple"]
+    >();
+  });
+
   it("continues after a nested plural and after the outer select", () => {
     type Args = IcuArguments<`{status, select,
       ready {{count, plural, one {# file} other {# files}} for {owner}}
@@ -72,6 +82,11 @@ describe("ICU apostrophes", () => {
       ["count", "plural"] | ["tag", "select"] | ["id", "simple"]
     >();
   });
+
+  it("ignores braces in a quote starting with # inside an ordinal branch", () => {
+    type Args = IcuArguments<"{rank, selectordinal, other {'#{hidden}' # for {name}}}">;
+    expectTypeOf<Args>().toEqualTypeOf<["rank", "selectordinal"] | ["name", "simple"]>();
+  });
 });
 
 describe("IcuValue", () => {
@@ -98,6 +113,16 @@ describe("IcuValue", () => {
   it("requires a string for a select even when the selector also appears as text", () => {
     type Args = IcuArguments<"{role} {role, select, admin {access} other {view}}">;
     expectTypeOf<IcuValue<Args, "role">>().toEqualTypeOf<string>();
+  });
+
+  it("accepts one number for both a rank and a count", () => {
+    type Args = IcuArguments<"{n, selectordinal, other {#th}} of {n, plural, other {# entries}}">;
+    expectTypeOf<IcuValue<Args, "n">>().toEqualTypeOf<number>();
+  });
+
+  it("cannot use the same argument as a rank and a string selector", () => {
+    type Args = IcuArguments<"{x, selectordinal, other {#}} {x, select, other {item}}">;
+    expectTypeOf<IcuValue<Args, "x">>().toBeNever();
   });
 
   it("cannot accept any value when a plural and a select share a name", () => {

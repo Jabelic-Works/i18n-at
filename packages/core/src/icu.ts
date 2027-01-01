@@ -3,8 +3,7 @@ import { cached } from "./icu-cache";
 type Params = Record<string, string | number>;
 type Context = {
   params: Params;
-  rules: Intl.PluralRules;
-  numbers: Intl.NumberFormat;
+  formats: ReturnType<typeof formatsFor>;
 };
 type Render = (context: Context, pound?: number) => string;
 
@@ -56,19 +55,20 @@ function compile(pattern: string): Render {
     if (take("}")) {
       return (ctx) => {
         const input = value(ctx);
-        return typeof input === "number" ? ctx.numbers.format(input) : input;
+        return typeof input === "number" ? ctx.formats.numbers.format(input) : input;
       };
     }
 
     expect(",");
     space();
     const kind = identifier();
-    if (kind !== "plural" && kind !== "select") fail(`unsupported argument type ${kind}`);
+    const isPlural = kind === "plural" || kind === "selectordinal";
+    if (!isPlural && kind !== "select") fail(`unsupported argument type ${kind}`);
     space();
     expect(",");
     space();
     let offset = 0;
-    if (kind === "plural" && take("offset:")) {
+    if (isPlural && take("offset:")) {
       space();
       offset = numeric();
       if (offset < 0) fail("negative offset");
@@ -76,9 +76,9 @@ function compile(pattern: string): Render {
     }
     const branches = new Map<string | number, Render>();
     while (!take("}")) {
-      const key = kind === "plural" && take("=") ? numeric() : identifier();
+      const key = isPlural && take("=") ? numeric() : identifier();
       if (
-        kind === "plural" &&
+        isPlural &&
         typeof key === "string" &&
         !["zero", "one", "two", "few", "many", "other"].includes(key)
       ) {
@@ -87,7 +87,7 @@ function compile(pattern: string): Render {
       if (branches.has(key)) fail(`duplicate selector ${key}`);
       space();
       expect("{");
-      branches.set(key, message(depth + 1, kind === "plural"));
+      branches.set(key, message(depth + 1, isPlural));
       space();
     }
     const other = branches.get("other") ?? fail(`missing other for ${name}`);
@@ -97,10 +97,11 @@ function compile(pattern: string): Render {
         if (typeof input !== "string") throw new TypeError(`Expected string for select: ${name}`);
         return (branches.get(input) ?? other)(ctx);
       }
-      if (typeof input !== "number") throw new TypeError(`Expected number for plural: ${name}`);
+      if (typeof input !== "number") throw new TypeError(`Expected number for ${kind}: ${name}`);
       const adjusted = input - offset;
-      if (!Number.isFinite(adjusted)) throw new TypeError(`Invalid adjusted plural: ${name}`);
-      const branch = branches.get(input) ?? branches.get(ctx.rules.select(adjusted)) ?? other;
+      if (!Number.isFinite(adjusted)) throw new TypeError(`Invalid adjusted ${kind}: ${name}`);
+      const branch =
+        branches.get(input) ?? branches.get(ctx.formats[kind].select(adjusted)) ?? other;
       return branch(ctx, adjusted);
     };
   }
@@ -129,7 +130,7 @@ function compile(pattern: string): Render {
       } else {
         if (literal) parts.push(literal);
         literal = "";
-        parts.push(char === "{" ? argument(depth) : (ctx, n = 0) => ctx.numbers.format(n));
+        parts.push(char === "{" ? argument(depth) : (ctx, n = 0) => ctx.formats.numbers.format(n));
       }
     }
     if (depth) expect("}");
@@ -144,10 +145,19 @@ function compile(pattern: string): Render {
 
 // Cache compiled patterns and locale data separately, never request parameters.
 const patternFor = cached(256, compile);
-const formatsFor = cached(16, (locale) => ({
-  numbers: new Intl.NumberFormat(locale),
-  rules: new Intl.PluralRules(locale),
-}));
+const formatsFor = cached(16, (locale) => {
+  let cardinal: Intl.PluralRules | undefined;
+  let ordinal: Intl.PluralRules | undefined;
+  return {
+    numbers: new Intl.NumberFormat(locale),
+    get plural() {
+      return (cardinal ??= new Intl.PluralRules(locale));
+    },
+    get selectordinal() {
+      return (ordinal ??= new Intl.PluralRules(locale, { type: "ordinal" }));
+    },
+  };
+});
 
 /** Pass this formatter to getI18n or a framework adapter to enable ICU MessageFormat 1. */
 export const icu = {
@@ -157,6 +167,6 @@ export const icu = {
     if (!/[{}]|''/.test(text)) return text;
     // Avoid holding unusually large, one-off patterns in the shared cache.
     const render = text.length > 4096 ? compile(text) : patternFor(text);
-    return render({ ...formatsFor(locale), params });
+    return render({ formats: formatsFor(locale), params });
   },
 } as const;

@@ -110,6 +110,21 @@ ja.t(owner, { role: "guest", name: "葵" }); // "葵さんのファイル"
 
 <code v-pre>other {{name}さんのファイル}</code> の外側の波括弧は分岐の本文を囲み、内側の `{name}` が名前を差し込みます。`select` にも `other` が必須です。
 
+### 順位に応じて語尾を変える selectordinal
+
+英語で「21個」は `21 items` ですが、「21位」は `1st` と同じ語尾の `21st` です。順位には `selectordinal` を使います。ロケールが `one` や `two` などの区分を決め、各分岐に書いた `st` や `nd` が `#` の後ろに付きます。
+
+```ts
+const place = "{rank, selectordinal, one {#st} two {#nd} few {#rd} other {#th}}";
+en.t(place, { rank: 2 });  // "2nd"
+en.t(place, { rank: 11 }); // "11th"
+en.t(place, { rank: 21 }); // "21st"
+
+ja.t("{rank, selectordinal, other {第#位}}", { rank: 2 }); // "第2位"
+```
+
+英語の 11、12、13 は `other` に該当し、`11th`、`12th`、`13th` になります。日本語の順位はすべて `other` です。どの言語でも `other` は必須です。
+
 ### 分岐を入れ子にする
 
 アップロードに成功したときだけ件数に応じて英語の単数形と複数形を切り替えるには、`select` の中に `plural` を書きます。
@@ -124,7 +139,7 @@ en.t(upload, { status: "success", name: "Aoi", count: 2 }); // "Aoi uploaded 2 f
 en.t(upload, { status: "failed", name: "Aoi", count: 0 }); // "Upload failed"
 ```
 
-`#` が数値に置き換わるのは、すぐ外側の分岐が `plural` のときです。逆に `plural` の中に `select` を書いた場合、その `select` の本文では `#` は文字のまま表示されます。
+`#` が数値に置き換わるのは、すぐ外側の分岐が `plural` または `selectordinal` のときです。入れ子の `select` の中では `#` は文字のまま表示され、外側の分岐に戻ると元の数値を表示します。
 
 ### 自分を除いた人数を表示する offset
 
@@ -145,9 +160,18 @@ en.t(attendees, { total: 4 }); // "You and 3 guests"
 
 `=0` と `=1` は元の合計と比較します。複数形の判定と `#` には、合計から 1 を引いた数を使います。合計が 2 人なら残りは 1 人なので `one` が選ばれます。
 
+`selectordinal` でも同じ順序で判定します。たとえば先頭の主催者を順位から外すには、元の番号が 1 のときだけ `Host` と表示し、残りの人の番号から 1 を引きます。
+
+```ts
+const guest = "{n, selectordinal, offset:1 =1 {Host} one {#st} two {#nd} few {#rd} other {#th}}";
+en.t(guest, { n: 1 }); // "Host"
+en.t(guest, { n: 2 }); // "1st"
+en.t(guest, { n: 3 }); // "2nd"
+```
+
 ### 記号をそのまま表示する
 
-ICU では、波括弧や `plural` の中の `#` を文字として表示するために、半角のアポストロフィで囲みます。
+ICU では、波括弧や `plural`・`selectordinal` の中の `#` を文字として表示するために、半角のアポストロフィで囲みます。
 
 ```ts
 ja.t("名前は '{name}' で指定します"); // "名前は {name} で指定します"
@@ -162,17 +186,17 @@ en.t("Don't forget Tom''s files"); // "Don't forget Tom's files"
 TypeScript が文言を特定できる場合は、**どれか1つの分岐にしか登場しない引数も必須**です。先ほどの `upload` なら、失敗時にも `status`、`name`、`count` の3つを渡します。
 
 - `select` の引数（`status`）には文字列を渡します。
-- `plural` の引数（`count`）には数値を渡します。
+- `plural` の引数（`count`）と `selectordinal` の引数（`rank`）には有限の数値を渡します。
 - 単純な `{name}` には文字列または数値を渡せます。数値は現在のロケールに合わせて表示されます。
 
-同じ文の `plural` と `select` には、`count` と `status` のように別々の引数名を使います。同じ名前にすると、数値と文字列の両方を満たす値がないため、TypeScript はその引数の型を `never` と推論します。
+`plural` と `selectordinal` は同じ数値を共有できます。`select` には別の引数名を使います。数値と文字列の両方を満たす値はないため、同じ名前を使うと TypeScript はその引数の型を `never` と推論します。
 
 実行時は選ばれた分岐の引数だけを読みます。たとえば JavaScript で `en.t(upload, { status: "failed" })` を呼ぶと、`name` や `count` を省略しても `"Upload failed"` と表示されます。
 
 | 症状 | 原因と対処 |
 | --- | --- |
 | `Missing interpolation parameter: count` | 選ばれた分岐で `count` が必要です。キーの綴りと渡し忘れを確認します。 |
-| `TypeError` | `plural` に `"2"`、`NaN`、`Infinity` などを渡すと発生します。有限の数値を渡してください。 |
+| `TypeError` | `plural` や `selectordinal` に `"2"`、`NaN`、`Infinity` などを渡すと発生します。有限の数値を渡してください。 |
 | `SyntaxError` | `other` の書き忘れ、波括弧の不一致、未対応の書式などを確認します。選ばれない分岐も解析されます。入れ子の上限は64段です。 |
 
 ### 既存の辞書を ICU に移行する
@@ -185,4 +209,4 @@ TypeScript が文言を特定できる場合は、**どれか1つの分岐にし
 | React | ロケールプロバイダーの内側で `useI18n(messages, icu)` |
 | Vue / Solid | `createI18n({ messages, locale: "ja", interpolationFormat: icu })` |
 
-i18n-at は [ICU MessageFormat 1](https://unicode-org.github.io/icu/userguide/format_parse/messages/) の一部に対応しています。`selectordinal`、`choice`、数値・日付・時刻の明示的な書式やスケルトン、MessageFormat 2 は未対応です。
+i18n-at は [ICU MessageFormat 1](https://unicode-org.github.io/icu/userguide/format_parse/messages/) の一部に対応しています。単独で序数を整形する `{rank, ordinal}`、`choice`、数値・日付・時刻の明示的な書式やスケルトン、MessageFormat 2 は未対応です。

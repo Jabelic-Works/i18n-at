@@ -42,7 +42,7 @@ const { messages } = defineMessages({
 
 ## ICU MessageFormat 1
 
-Use the optional `icu` formatter for cardinal plurals and named choices. It requires a build that exports `i18n-at/icu`. Versions through 0.5.0 do not include it.
+Use the optional `icu` formatter for counts, rankings and named choices. It requires a build that exports `i18n-at/icu`. Versions through 0.5.0 do not include it.
 
 ```ts
 import { defineMessages, getI18n } from "i18n-at";
@@ -69,14 +69,28 @@ In React, use `useI18n(messages, icu)` inside the locale provider. In Vue or Sol
 
 ### Choosing a branch
 
-- `select` matches a string exactly. Both `select` and `plural` require `other` as the fallback. Branches can contain arguments and further choices.
-- In `{n, plural, offset:1 =0 {Nobody} one {You and one guest} other {You and # guests}}`, `=0` tests the original number. For `n: 4`, the category and `#` use 3. The active locale determines cardinal rules and number formatting. A nested choice has its own scope for `#`.
-- Write `'{name}'` to display `{name}`, `'#'` for a literal hash inside a plural, and `''` for one apostrophe. An apostrophe in `don't` stays literal.
+- `select` matches a string exactly. `plural` selects a category for a count and `selectordinal` selects one for a rank. All three require an `other` branch as a fallback.
+- In `{n, plural, offset:1 =0 {Nobody} one {You and one guest} other {You and # guests}}`, `=0` tests the original number. For `n: 4`, the category and `#` use 3. The same rules for exact matches and offsets apply to `selectordinal`.
+- In a `plural` or `selectordinal` branch, `#` displays the adjusted number using the active locale. Inside a nested `select` it stays literal. The outer value resumes after the nested choice.
+- Write `'{name}'` to display `{name}`, `'#'` for a literal hash in a count or rank, and `''` for one apostrophe. An apostrophe in `don't` stays literal.
+
+### Showing a rank with selectordinal
+
+In English, 21 items use the plural form, but 21st uses the same ending as 1st. The locale chooses the ordinal category and the message supplies the ending. Write `one {#st}` for `1st` and `21st`. The `other` branch covers `11th`, `12th` and `13th`.
+
+```ts
+const place = "{rank, selectordinal, one {#st} two {#nd} few {#rd} other {#th}}";
+t(place, { rank: 2 });  // "2nd"
+t(place, { rank: 11 }); // "11th"
+t(place, { rank: 21 }); // "21st"
+```
+
+Japanese uses `other` for every rank. For example, `{rank, selectordinal, other {第#位}}` with `rank: 2` displays `第2位` in Japanese.
 
 ### Arguments and migration
 
-For literal messages and known paths, TypeScript requires the keys from all possible branches. Use finite numbers for plurals, strings for selectors and either for simple arguments. Within a message, give a `plural` and a `select` separate keys such as `count` and `role`. No value can be both a number and a string, so TypeScript infers `never` for a key used by both.
+For literal messages and known paths, TypeScript requires the keys from all possible branches. Use finite numbers for `plural` and `selectordinal`, strings for `select` and either for simple arguments. A count and a rank can share a numeric key. Using that key for a string selector as well makes its type `never`.
 
 At runtime only selected branches read values. A missing key throws `Missing interpolation parameter: key`. Invalid values throw `TypeError`. Malformed or unsupported patterns throw `SyntaxError` even in unused branches. Nesting is limited to 64 choices.
 
-Migrate one catalog at a time. Keep `legacy` (the default), `intl`, `double` or `none` for existing translators. Convert `{$name}` and <code v-pre>{{name}}</code> to `{name}` and quote literal braces before enabling ICU. This [MessageFormat 1 subset](https://unicode-org.github.io/icu/userguide/format_parse/messages/) excludes `selectordinal`, `choice`, explicit number, date and time styles, skeletons and MessageFormat 2.
+Migrate one catalog at a time. Keep `legacy` (the default), `intl`, `double` or `none` for existing translators. Convert `{$name}` and <code v-pre>{{name}}</code> to `{name}` and quote literal braces before enabling ICU. This [MessageFormat 1 subset](https://unicode-org.github.io/icu/userguide/format_parse/messages/) excludes the standalone `{rank, ordinal}` formatter, `choice`, explicit number, date and time styles, skeletons and MessageFormat 2.

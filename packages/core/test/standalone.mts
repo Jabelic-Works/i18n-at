@@ -8,11 +8,16 @@ const { messages } = defineMessages({
 });
 
 for (const translate of [getI18n, getServerI18n]) {
-  const plural = translate(messages, "en", icu);
+  const formatted = translate(messages, "en", icu);
   const items = "{n, plural, one {# item} other {# items}}";
-  type Count = Parameters<typeof plural.t<typeof items>>[1]["n"];
+  type Count = Parameters<typeof formatted.t<typeof items>>[1]["n"];
   const n: string extends Count ? never : Count = 2;
-  if (plural.t(items, { n }) !== "2 items") throw new Error("Unexpected ICU plural");
+  if (formatted.t(items, { n }) !== "2 items") throw new Error("Unexpected ICU plural");
+
+  const place = "{rank, selectordinal, two {#nd} other {#}}";
+  type Rank = Parameters<typeof formatted.t<typeof place>>[1]["rank"];
+  const rank: string extends Rank ? never : Rank = 2;
+  if (formatted.t(place, { rank }) !== "2nd") throw new Error("Unexpected ICU ordinal");
 
   const en = translate(messages, "en");
   if (en.t(en.m.hello) !== "Hello!" || en.t("hello") !== "Hello!") {

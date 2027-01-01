@@ -18,7 +18,8 @@ type AfterQuote<Text extends string> = Text extends `${string}'${infer Tail}`
     : Tail
   : "";
 
-type Choice = "plural" | "select";
+type PluralChoice = "plural" | "selectordinal";
+type Choice = PluralChoice | "select";
 export type IcuArgument = [string, Choice | "simple"];
 
 // Skip prose in one step, so long translations don't exhaust TypeScript's recursion limit.
@@ -28,8 +29,8 @@ type Before<
 > = Text extends `${infer Prefix}${Stop}${string}` ? Prefix : Text;
 type Literal<Text extends string> = Before<Before<Before<Text, "{">, "}">, "'">;
 
-// In a choice, the first brace after a selector starts a branch, not an
-// argument. Remember the enclosing choices so # is special only inside plural.
+// The first brace after a selector opens a branch. Only the immediate
+// enclosing choice determines whether # can start a quote.
 export type IcuArguments<
   Text extends string,
   Stack extends string[] = [],
@@ -45,7 +46,7 @@ export type IcuArguments<
     : Char extends "'"
       ? Rest extends `'${infer Tail}`
         ? IcuArguments<Tail, Stack, false, Found>
-        : Rest extends `${"{" | "}" | (Stack[0] extends "plural" ? "#" : never)}${string}`
+        : Rest extends `${"{" | "}" | (Stack[0] extends PluralChoice ? "#" : never)}${string}`
           ? IcuArguments<AfterQuote<Rest>, Stack, false, Found>
           : IcuArguments<Rest, Stack, false, Found>
       : Char extends "{"
@@ -64,7 +65,7 @@ export type IcuArguments<
 
 type KeysFor<Args extends IcuArgument, Kind extends Choice> = Extract<Args, [string, Kind]>[0];
 
-// Every use must accept the same value. A plural and a select cannot share a key.
+// Counts and ranks can share a number. A string selector needs a separate key.
 export type IcuValue<Args extends IcuArgument, K extends string> =
-  (K extends KeysFor<Args, "plural"> ? number : string | number) &
+  (K extends KeysFor<Args, PluralChoice> ? number : string | number) &
   (K extends KeysFor<Args, "select"> ? string : string | number);
