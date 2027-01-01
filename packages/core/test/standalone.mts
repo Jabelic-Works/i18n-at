@@ -24,6 +24,9 @@ for (const translate of [getI18n, getServerI18n]) {
   const ratio: string extends Ratio ? never : Ratio = 0.25;
   if (formatted.t(rate, { n: ratio }) !== "25%") throw new Error("Unexpected ICU percent");
 
+  const price = "{price, number, ::currency/JPY}";
+  if (formatted.t(price, { price: 1234 }) !== "¥1,234") throw new Error("Unexpected ICU currency");
+
   const en = translate(messages, "en");
   if (en.t(en.m.hello) !== "Hello!" || en.t("hello") !== "Hello!") {
     throw new Error("English should not require the Japanese placeholder");
