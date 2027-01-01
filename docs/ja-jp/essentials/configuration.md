@@ -2,14 +2,7 @@
 
 ## 型安全なロケール定義
 
-`defineI18nConfig`は型安全なロケール設定を作成するヘルパー関数です。**注意：これは型定義のみを行い、実行時の動作は変更しません。**
-
-1. **設定の一元化** - すべての国際化設定を一箇所にまとめる
-2. **意味のあるロケールコードの使用** - 必要に応じて `"en-US"` と `"en"` を区別するなど。
-3. **フォールバックの設定** - 必ずフォールバックロケールを設定する
-4. **型安全性の活用** - 生成された型をアプリケーションで使用する
-
-という使用を想定しています。
+`defineI18nConfig` はロケールと補間形式の型を推論し、実行時に使える `localeKeys`、`isValidLocale`、`getLocaleConfig` を返します。アプリ側でロケールを選び、補間形式と一緒に `getI18n` に渡します。
 
 ### オプション
 
@@ -46,16 +39,25 @@ export const i18nConfig = defineI18nConfig({
 
 #### fallbackLocale
 
-```typescript
-export const i18nConfig = defineI18nConfig({
-  locales: {
-    en: { name: "English" },
-    ja: { name: "日本語" },
-    zh: { name: "中文" },
-  },
-  defaultLocale: "en",
+`fallbackLocale` は省略できます。次の例では、要求されたロケールが未登録の場合にアプリが `fallbackLocale` を選びます。選択済みの言語にキーがない場合、`getI18n` は別の言語を自動で検索せず、入力文字列を補間します。
+
+```ts
+import { defineI18nConfig, getI18n } from "i18n-at";
+
+const config = defineI18nConfig({
+  locales: { en: { name: "English" }, ja: { name: "日本語" } },
+  defaultLocale: "ja",
   fallbackLocale: "en",
 });
+const messages = { en: { title: "Files" }, ja: {} } as const;
+
+function title(requested: string) {
+  const locale = config.isValidLocale(requested) ? requested : config.fallbackLocale;
+  return getI18n(messages, locale, config.interpolationFormat).t("title");
+}
+
+title("fr"); // "Files"
+title("ja"); // "title"
 ```
 
 #### interpolationFormat
@@ -103,12 +105,12 @@ i18nConfig.getLocaleConfig("en"); // { name: "English" }
 
 ```typescript
 const supportedLocales = i18nConfig.localeKeys;
-// ["en-US", "ja-JP", "zh-CN"]
+// ["en", "ja"]
 ```
 
 #### isValidLocale
 
-ロケールがサポートされているかをチェックする型ガード関数：
+`isValidLocale` は、文字列の型を `locales` に直接定義したキーに絞り込みます。`toString` などの継承したプロパティは対象外です。
 
 ```typescript
 function handleLocale(locale: string) {
@@ -128,7 +130,7 @@ function handleLocale(locale: string) {
 特定のロケールの設定を取得：
 
 ```typescript
-const enConfig = i18nConfig.getLocaleConfig("en-US");
+const enConfig = i18nConfig.getLocaleConfig("en");
 // { name: "English" }
 ```
 
@@ -137,7 +139,7 @@ const enConfig = i18nConfig.getLocaleConfig("en-US");
 ```typescript
 // ロケール型を抽出
 type SupportedLocale = ExtractConfigLocales<typeof i18nConfig>;
-// "en-US" | "ja-JP" | "zh-CN"
+// "en" | "ja"
 
 // 関数パラメータで使用
 function translate(locale: SupportedLocale, key: string) {
@@ -145,6 +147,6 @@ function translate(locale: SupportedLocale, key: string) {
 }
 
 // TypeScriptが有効なロケールを強制
-translate("en-US", "welcome"); // ✅ 有効
+translate("en", "welcome"); // ✅ 有効
 translate("fr-FR", "welcome"); // ❌ TypeScriptエラー
 ```

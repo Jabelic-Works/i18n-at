@@ -5,7 +5,7 @@ Import these functions from `i18n-at`. They run without React or Next.js.
 ## getI18n
 
 `getI18n(messages, locale, interpolationFormat?)` returns the selected messages `m` and a translation function `t`.
-`t` looks up a dotted path and uses the input string itself if no translation is found. It then interpolates parameters using `legacy` (`{name}`) by default.
+`t` looks up each segment of a dotted path using only the dictionary’s own keys. If the path is missing, it uses the input string itself. It then interpolates parameters using `legacy` (`{name}`) by default.
 
 ```ts
 import { defineMessages, getI18n } from "i18n-at";
