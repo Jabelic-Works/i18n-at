@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
-import { cached } from "./icu-cache";
+import { cached } from "./mf1-cache";
 import { icu } from "./icu";
 
-describe("ICU caches", () => {
+describe("MF1 caches", () => {
   it("keeps existing entries when creating a new value fails", () => {
     const get = cached(2, (key) => {
       if (key === "invalid") throw new SyntaxError();

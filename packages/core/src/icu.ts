@@ -1,5 +1,5 @@
-import { cached } from "./icu-cache";
-import { dateTimeOptions, numberOptions } from "./icu-formats";
+import { cached } from "./mf1-cache";
+import { dateTimeOptions, numberOptions } from "./mf1-formats";
 
 type Params = Record<string, string | number>;
 type Context = {
