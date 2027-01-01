@@ -382,8 +382,6 @@ describe("invalid syntax", () => {
 describe("unsupported ICU syntax", () => {
   it.each([
     ["ordinal", "{rank, ordinal}"],
-    ["date", "{day, date}"],
-    ["time", "{start, time}"],
     ["choice", "{n, choice, 0#none}"],
   ])("rejects %s with a SyntaxError", (_, pattern) => {
     expect(() => icu.format(pattern, "en")).toThrow(SyntaxError);

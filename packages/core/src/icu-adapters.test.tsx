@@ -13,6 +13,8 @@ it.each([
   { message: "{n, number, integer}", n: 2.5, expected: "2" },
   { message: "{n, number, percent}", n: 0.25, expected: "25%" },
   { message: "{n, number, ::currency/USD}", n: 1234, expected: "$1,234.00" },
+  { message: "{n, date, long}", n: 1798644600000, expected: "December 30, 2026" },
+  { message: "{n, time, short}", n: 1798644600000, expected: "3:30 PM" },
 ] as const)("renders $message consistently on the server and in React, Vue and Solid", ({
   message, n, expected,
 }) => {

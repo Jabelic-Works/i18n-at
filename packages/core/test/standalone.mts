@@ -1,4 +1,4 @@
-import { icu } from "i18n-at/icu";
+import { createIcu, icu } from "i18n-at/icu";
 import { defineMessages, getI18n } from "i18n-at";
 import { getI18n as getServerI18n } from "i18n-at/server";
 
@@ -26,6 +26,12 @@ for (const translate of [getI18n, getServerI18n]) {
 
   const price = "{price, number, ::currency/JPY}";
   if (formatted.t(price, { price: 1234 }) !== "¥1,234") throw new Error("Unexpected ICU currency");
+
+  const tokyo = translate(messages, "ja", createIcu({ timeZone: "Asia/Tokyo" }));
+  const hour = "{at, time, short}";
+  type Timestamp = Parameters<typeof tokyo.t<typeof hour>>[1]["at"];
+  const at: string extends Timestamp ? never : Timestamp = 1798644600000;
+  if (tokyo.t(hour, { at }) !== "0:30") throw new Error("Unexpected ICU time");
 
   const en = translate(messages, "en");
   if (en.t(en.m.hello) !== "Hello!" || en.t("hello") !== "Hello!") {

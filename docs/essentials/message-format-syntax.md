@@ -111,10 +111,29 @@ t("{price, number, ::currency/JPY}", { price: 1234 }); // "¥1,234"
 
 The formatter accepts three ASCII letters and normalizes them to uppercase. It checks the shape of the code only. A missing code, a second token or the bare `{price, number, currency}` form raises `SyntaxError`.
 
+### Dates, times and server rendering
+
+Pass a Unix timestamp in **milliseconds** as a number. Both `date` and `time` accept `short`, `medium`, `long` and `full`. Omitting the style selects `medium`. The built-in `icu` formatter always uses UTC. Choose a different time zone per formatter with `createIcu`.
+
+```ts
+import { getI18n } from "i18n-at";
+import { createIcu, icu } from "i18n-at/icu";
+
+const events = { en: { day: "{at, date, long}" }, ja: { hour: "{at, time, short}" } } as const;
+const at = Date.UTC(2026, 11, 30, 15, 30);
+const tokyo = createIcu({ timeZone: "Asia/Tokyo" });
+getI18n(events, "en", icu).t("day", { at }); // "December 30, 2026"
+getI18n(events, "en", tokyo).t("day", { at }); // "December 31, 2026"
+getI18n(events, "ja", icu).t("hour", { at }); // "15:30"
+getI18n(events, "ja", tokyo).t("hour", { at }); // "0:30"
+```
+
+Use the same timestamp, locale and time zone for server rendering and browser hydration. A formatter keeps its own zone, so different requests can render concurrently. Pass `date.getTime()` for a JavaScript `Date`. Text, non-finite values and timestamps outside the JavaScript date range raise `TypeError`. An invalid time zone raises `RangeError` when you create the formatter.
+
 ### Arguments and migration
 
 For literal messages and known paths, TypeScript requires the keys from all possible branches. Use finite numbers for `plural` and `selectordinal`, strings for `select` and either for simple arguments. A count and a rank can share a numeric key. Using that key for a string selector as well makes its type `never`.
 
 At runtime only selected branches read values. A missing key throws `Missing interpolation parameter: key`. Invalid values throw `TypeError`. Malformed or unsupported patterns throw `SyntaxError` even in unused branches. Nesting is limited to 64 choices.
 
-Migrate one catalog at a time. Keep `legacy` (the default), `intl`, `double` or `none` for existing translators. Convert `{$name}` and <code v-pre>{{name}}</code> to `{name}` and quote literal braces before enabling ICU. This [MessageFormat 1 subset](https://unicode-org.github.io/icu/userguide/format_parse/messages/) excludes the standalone `{rank, ordinal}` formatter, `choice`, date and time styles, skeletons other than currency and MessageFormat 2.
+Migrate one catalog at a time. Keep `legacy` (the default), `intl`, `double` or `none` for existing translators. Convert `{$name}` and <code v-pre>{{name}}</code> to `{name}` and quote literal braces before enabling ICU. This [MessageFormat 1 subset](https://unicode-org.github.io/icu/userguide/format_parse/messages/) excludes the standalone `{rank, ordinal}` formatter, `choice`, custom date patterns, skeletons other than currency and MessageFormat 2.

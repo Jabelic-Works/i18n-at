@@ -13,3 +13,13 @@ export function numberOptions(style: string): Intl.NumberFormatOptions | undefin
   const currency = /^::currency\/([A-Za-z]{3})$/.exec(style)?.[1];
   if (currency) return { ...rounding, style: "currency", currency: currency.toUpperCase() };
 }
+
+export function dateTimeOptions(kind: "date" | "time", style: string) {
+  switch (style) {
+    case "short":
+    case "medium":
+    case "long":
+    case "full":
+      return kind === "date" ? ({ dateStyle: style } as const) : ({ timeStyle: style } as const);
+  }
+}

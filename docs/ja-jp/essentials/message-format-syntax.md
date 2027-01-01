@@ -205,6 +205,25 @@ en.t("{price, number, ::currency/JPY}", { price: 1234 }); // "¥1,234"
 
 通貨コードは半角英字3文字を受け取り、大文字にそろえます。形式だけを検証し、通貨が実在するかは確認しません。コードが欠けている場合、複数の指定を並べた場合、`{price, number, currency}` のように通貨を省略した場合は `SyntaxError` になります。
 
+### 日付・時刻とサーバーレンダリング
+
+Unix 時刻を **ミリ秒単位の数値** で渡します。`date` と `time` には `short`、`medium`、`long`、`full` を指定でき、省略時は `medium` になります。`icu` は常に UTC を使います。別のタイムゾーンで表示するときは `createIcu` で指定します。
+
+```ts
+import { getI18n } from "i18n-at";
+import { createIcu, icu } from "i18n-at/icu";
+
+const events = { en: { day: "{at, date, long}" }, ja: { hour: "{at, time, short}" } } as const;
+const at = Date.UTC(2026, 11, 30, 15, 30);
+const tokyo = createIcu({ timeZone: "Asia/Tokyo" });
+getI18n(events, "en", icu).t("day", { at }); // "December 30, 2026"
+getI18n(events, "en", tokyo).t("day", { at }); // "December 31, 2026"
+getI18n(events, "ja", icu).t("hour", { at }); // "15:30"
+getI18n(events, "ja", tokyo).t("hour", { at }); // "0:30"
+```
+
+サーバーでの描画とブラウザでのハイドレーションには同じ時刻、ロケール、タイムゾーンを使います。設定はフォーマッターごとに独立し、同時に処理する別のリクエストには影響しません。`Date` オブジェクトは `date.getTime()` で数値に変換します。文字列、非有限値、JavaScript の日付範囲を超えた数値を渡すと `TypeError`、無効なタイムゾーンでフォーマッターを作ると `RangeError` が発生します。
+
 ### 引数の型と実行時のエラー {#引数と移行方法}
 
 TypeScript が文言を特定できる場合は、**どれか1つの分岐にしか登場しない引数も必須**です。先ほどの `upload` なら、失敗時にも `status`、`name`、`count` の3つを渡します。
@@ -233,4 +252,4 @@ TypeScript が文言を特定できる場合は、**どれか1つの分岐にし
 | React | ロケールプロバイダーの内側で `useI18n(messages, icu)` |
 | Vue / Solid | `createI18n({ messages, locale: "ja", interpolationFormat: icu })` |
 
-i18n-at は [ICU MessageFormat 1](https://unicode-org.github.io/icu/userguide/format_parse/messages/) の一部に対応しています。単独で序数を整形する `{rank, ordinal}`、`choice`、日付・時刻の書式、通貨以外のスケルトン、MessageFormat 2 は未対応です。
+i18n-at は [ICU MessageFormat 1](https://unicode-org.github.io/icu/userguide/format_parse/messages/) の一部に対応しています。単独で序数を整形する `{rank, ordinal}`、`choice`、任意の日付パターン、通貨以外のスケルトン、MessageFormat 2 は未対応です。
