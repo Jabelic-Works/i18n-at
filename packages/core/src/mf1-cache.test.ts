@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { cached } from "./mf1-cache";
+import { cached } from "./formatter-cache";
 import { mf1 } from "./mf1";
 
 describe("MF1 caches", () => {
