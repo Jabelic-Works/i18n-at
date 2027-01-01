@@ -1,4 +1,4 @@
-import { MessageFormat, parseMessage, visit } from "messageformat";
+import { MessageFormat, parseMessage, validate, visit } from "messageformat";
 import { DefaultFunctions } from "messageformat/functions";
 import { cached } from "./formatter-cache";
 
@@ -8,12 +8,35 @@ type Isolation = "default" | "none";
 function compile(text: string, locale: string, bidiIsolation: Isolation) {
   const model = parseMessage(text);
   const names = new Set<string>();
+  const declared = new Set<string>();
+  const aliases = new Map<string, string>();
   visit(model, {
-    declaration({ name }) {
+    declaration(decl) {
+      const { name, value } = decl;
       names.add(name);
+      const options = decl.type === "input" ? value.functionRef?.options : undefined;
+      const usesDeclaration = options && Object.values(options).some(
+        (option) => option.type === "variable" && declared.has(option.name),
+      );
+      declared.add(name);
+      if (!usesDeclaration) return;
+
+      // MessageFormat evaluates .input options against raw parameters. Convert
+      // dependent inputs to locals, validating before the first rewrite.
+      if (!aliases.size) validate(model);
+      // Activate the alias after visiting the operand so it still reads $name.
+      // '$' cannot occur inside a parsed variable name.
+      return () => {
+        decl.type = "local";
+        decl.name = `$${name}`;
+        aliases.set(name, decl.name);
+      };
     },
     value(value) {
-      if (value.type === "variable") names.add(value.name);
+      if (value.type !== "variable") return;
+      names.add(value.name);
+      const alias = aliases.get(value.name);
+      if (alias) value.name = alias;
     },
     functionRef({ name }) {
       if (!Object.prototype.hasOwnProperty.call(DefaultFunctions, name)) {
@@ -32,7 +55,7 @@ function compile(text: string, locale: string, bidiIsolation: Isolation) {
     // Shadow missing names so only flat, own parameters can supply values.
     const inputs: Record<string, string | number | undefined> = Object.create(null);
     for (const name of names) inputs[name] = undefined;
-    for (const key of Object.keys(params)) {
+    for (const key of Object.getOwnPropertyNames(params)) {
       const name = key.normalize();
       if (names.has(name)) inputs[name] = params[key];
     }
