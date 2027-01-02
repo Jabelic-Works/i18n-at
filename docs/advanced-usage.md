@@ -4,28 +4,20 @@ Explore advanced patterns and techniques for getting the most out of i18n-at.
 
 ## Dynamic Locale Loading
 
-Handle dynamic locale selection and loading:
+Select the locale before accessing a message. Pass the complete catalog to `getI18n`. If you only need the selected tree, use [`at`](/api/core-functions#at).
 
-```typescript
-// Conditional locale loading
-const getMessages = (locale: string) => {
-  switch (locale) {
-    case "en-US":
-      return at("en-US", messages);
-    case "ja-JP":
-      return at("ja-JP", messages);
-    case "zh-CN":
-      return at("zh-CN", messages);
-    default:
-      return at("en-US", messages); // Fallback to English
-  }
-};
+```tsx
+import { getI18n } from "i18n-at";
 
-// Usage in components
-function LocalizedComponent({ locale }: { locale: string }) {
-  const localizedMessages = getMessages(locale);
-  const { t, m } = useI18n(localizedMessages);
+const messages = {
+  "en-US": { title: "Home" },
+  "ja-JP": { title: "ホーム" },
+  "zh-CN": { title: "首页" },
+} as const;
 
+export function LocalizedComponent({ locale }: { locale: string }) {
+  const selected = locale === "ja-JP" || locale === "zh-CN" ? locale : "en-US";
+  const { t, m } = getI18n(messages, selected);
   return <h1>{t(m.title)}</h1>;
 }
 ```
@@ -161,7 +153,9 @@ Advanced patterns for variable interpolation:
 
 ### Multiple Variables
 
-```typescript
+```ts
+import { defineMessages, getI18n } from "i18n-at";
+
 const { messages } = defineMessages({
   en: {
     order: {
@@ -173,7 +167,7 @@ const { messages } = defineMessages({
 });
 
 // Usage
-const { t, m } = useI18n(messages);
+const { t, m } = getI18n(messages, "en", "intl");
 
 t(m.order.summary, {
   orderId: "12345",
@@ -186,19 +180,24 @@ t(m.order.summary, {
 
 ### Conditional Messages
 
-```typescript
+Pass [`mf1`](/essentials/message-format-syntax#icu-messageformat-1) to select a branch by its string key.
+
+```ts
+import { defineMessages, getI18n } from "i18n-at";
+import { mf1 } from "i18n-at/mf1";
+
 const { messages } = defineMessages({
   en: {
     status: {
-      user: "User is {$isOnline, select, true {online} false {offline} other {unknown}}",
+      user: "User is {presence, select, online {online} offline {offline} other {unknown}}",
       order:
-        "Order is {$status, select, pending {being processed} shipped {on the way} delivered {completed} other {in unknown state}}",
+        "Order is {status, select, pending {being processed} shipped {on the way} delivered {completed} other {in unknown state}}",
     },
   },
 });
 
-// Usage
-t(m.status.user, { isOnline: true }); // "User is online"
+const { t, m } = getI18n(messages, "en", mf1);
+t(m.status.user, { presence: "online" }); // "User is online"
 t(m.status.order, { status: "shipped" }); // "Order is on the way"
 ```
 
@@ -418,26 +417,14 @@ const { messages } = defineMessages({
 
 ### Message Validation
 
-Create utilities to validate message completeness:
+Use `satisfies` to check each locale against a shared structure while preserving literal messages. A missing `nested.key` then fails the type check for that locale.
 
-```typescript
-type ValidateMessages<T> = {
-  [K in keyof T]: T[K] extends string ? T[K] : ValidateMessages<T[K]>;
-};
+```ts
+import { defineMessages } from "i18n-at";
 
-const validateMessages = <T>(
-  messages: ValidateMessages<T>
-): ValidateMessages<T> => messages;
-
-// Usage - ensures all locales have the same structure
+type Page = { title: string; nested: { key: string } };
 const { messages } = defineMessages({
-  en: validateMessages({
-    title: "Title",
-    nested: { key: "Value" },
-  }),
-  ja: validateMessages({
-    title: "タイトル",
-    nested: { key: "値" },
-  }),
-});
+  en: { title: "Title", nested: { key: "Value" } },
+  ja: { title: "タイトル", nested: { key: "値" } },
+} as const satisfies Record<"en" | "ja", Page>);
 ```
