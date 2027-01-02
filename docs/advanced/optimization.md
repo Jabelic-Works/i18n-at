@@ -59,23 +59,40 @@ export const { messages: dashboardMessages } = defineMessages({
 
 ### Static Generation
 
-Pre-render translated pages at build time:
+Generate a page for each locale in the catalog. Use the same catalog to validate locale parameters.
 
-```typescript
+```ts
+// app/[locale]/static-page/messages.ts
+import { defineMessages } from "i18n-at";
+
+export const { messages } = defineMessages({
+  en: { title: "Home", content: "Welcome!" },
+  ja: { title: "ホーム", content: "ようこそ！" },
+});
+
+export function isLocale(value: string): value is keyof typeof messages {
+  return Object.hasOwn(messages, value);
+}
+```
+
+```tsx
 // app/[locale]/static-page/page.tsx
-import { getI18n } from "i18n-at";
-import { messages } from "./messages";
+import { notFound } from "next/navigation";
+import { getI18n } from "i18n-at/server";
+import { isLocale, messages } from "./messages";
 
 // Generate static pages for each locale
 export async function generateStaticParams() {
-  return [{ locale: "en" }, { locale: "ja" }, { locale: "zh" }];
+  return Object.keys(messages).map(locale => ({ locale }));
 }
 
-export default function StaticPage({
-  params: { locale },
+export default async function StaticPage({
+  params,
 }: {
-  params: { locale: string };
+  params: Promise<{ locale: string }>;
 }) {
+  const { locale } = await params;
+  if (!isLocale(locale)) notFound();
   const { t, m } = getI18n(messages, locale);
 
   // This page will be statically generated with translations
@@ -87,19 +104,27 @@ export default function StaticPage({
 
 Only hydrate interactive parts:
 
-```typescript
+```tsx
 // Server Component (no hydration needed)
-import { getI18n } from "i18n-at";
+import { notFound } from "next/navigation";
+import { getI18n } from "i18n-at/server";
+import { isLocale, messages } from "./messages";
 import InteractiveSection from "./InteractiveSection";
 
-export default function Page({ params: { locale } }) {
+export default async function Page({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}) {
+  const { locale } = await params;
+  if (!isLocale(locale)) notFound();
   const { t, m } = getI18n(messages, locale);
 
   return (
     <div>
       {/* Static content - no JS needed */}
       <h1>{t(m.title)}</h1>
-      <p>{t(m.description)}</p>
+      <p>{t(m.content)}</p>
 
       {/* Only this part needs hydration */}
       <InteractiveSection />
@@ -247,35 +272,9 @@ const messages = await messageCache.get(
 
 ### Translation Result Caching
 
-Cache computed translations:
+A shared cache keyed only by the path and parameters can show the previous language after a locale change. For example, the calls to `t("title")` look identical in English and Japanese, but the results differ.
 
-```typescript
-"use client";
-import { useMemo } from "react";
-import LRU from "lru-cache";
-
-const translationCache = new LRU<string, string>({ max: 500 });
-
-function useCachedTranslation(messages: any) {
-  const { t: originalT, m } = useI18n(messages);
-
-  const t = useMemo(() => {
-    return (key: any, params?: any) => {
-      const cacheKey = JSON.stringify({ key, params });
-
-      if (translationCache.has(cacheKey)) {
-        return translationCache.get(cacheKey)!;
-      }
-
-      const result = originalT(key, params);
-      translationCache.set(cacheKey, result);
-      return result;
-    };
-  }, [originalT]);
-
-  return { t, m };
-}
-```
+Reuse message catalogs by locale and feature. Translate with the current `t` when rendering. MF1 and MF2 already reuse compiled messages internally.
 
 ## Monitoring and Metrics
 
@@ -315,5 +314,5 @@ function measureTranslation<T>(name: string, fn: () => T): T {
 1. **Minimize message size** - Keep messages concise and split large sets
 2. **Use Server Components** - Render static translations on the server
 3. **Lazy load when appropriate** - Load messages as needed
-4. **Cache aggressively** - Cache both messages and translations
+4. **Reuse catalogs** - Cache loaded messages by locale and feature
 5. **Monitor bundle impact** - Track how translations affect bundle size

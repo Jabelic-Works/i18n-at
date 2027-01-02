@@ -59,23 +59,40 @@ export const { messages: dashboardMessages } = defineMessages({
 
 ### 静的生成
 
-ビルド時に翻訳されたページを事前レンダリング：
+メッセージで定義したロケールごとにページを生成します。URL の検証にも同じ定義を使います。
 
-```typescript
+```ts
+// app/[locale]/static-page/messages.ts
+import { defineMessages } from "i18n-at";
+
+export const { messages } = defineMessages({
+  en: { title: "Home", content: "Welcome!" },
+  ja: { title: "ホーム", content: "ようこそ！" },
+});
+
+export function isLocale(value: string): value is keyof typeof messages {
+  return Object.hasOwn(messages, value);
+}
+```
+
+```tsx
 // app/[locale]/static-page/page.tsx
-import { getI18n } from "i18n-at";
-import { messages } from "./messages";
+import { notFound } from "next/navigation";
+import { getI18n } from "i18n-at/server";
+import { isLocale, messages } from "./messages";
 
 // 各ロケール用の静的ページを生成
 export async function generateStaticParams() {
-  return [{ locale: "en" }, { locale: "ja" }, { locale: "zh" }];
+  return Object.keys(messages).map(locale => ({ locale }));
 }
 
-export default function StaticPage({
-  params: { locale },
+export default async function StaticPage({
+  params,
 }: {
-  params: { locale: string };
+  params: Promise<{ locale: string }>;
 }) {
+  const { locale } = await params;
+  if (!isLocale(locale)) notFound();
   const { t, m } = getI18n(messages, locale);
 
   // このページは翻訳と一緒に静的生成される
@@ -87,19 +104,27 @@ export default function StaticPage({
 
 インタラクティブな部分のみをハイドレート：
 
-```typescript
+```tsx
 // サーバーコンポーネント（ハイドレーション不要）
-import { getI18n } from "i18n-at";
+import { notFound } from "next/navigation";
+import { getI18n } from "i18n-at/server";
+import { isLocale, messages } from "./messages";
 import InteractiveSection from "./InteractiveSection";
 
-export default function Page({ params: { locale } }) {
+export default async function Page({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}) {
+  const { locale } = await params;
+  if (!isLocale(locale)) notFound();
   const { t, m } = getI18n(messages, locale);
 
   return (
     <div>
       {/* 静的コンテンツ - JSは不要 */}
       <h1>{t(m.title)}</h1>
-      <p>{t(m.description)}</p>
+      <p>{t(m.content)}</p>
 
       {/* この部分のみハイドレーションが必要 */}
       <InteractiveSection />
@@ -247,35 +272,9 @@ const messages = await messageCache.get(
 
 ### 翻訳結果キャッシュ
 
-計算された翻訳をキャッシュ：
+キーと引数だけで翻訳結果を共有すると、言語を切り替えた後も前の言語で表示されることがあります。例えば、英語と日本語で同じ `t("title")` を呼んでも、必要な訳文は異なります。
 
-```typescript
-"use client";
-import { useMemo } from "react";
-import LRU from "lru-cache";
-
-const translationCache = new LRU<string, string>({ max: 500 });
-
-function useCachedTranslation(messages: any) {
-  const { t: originalT, m } = useI18n(messages);
-
-  const t = useMemo(() => {
-    return (key: any, params?: any) => {
-      const cacheKey = JSON.stringify({ key, params });
-
-      if (translationCache.has(cacheKey)) {
-        return translationCache.get(cacheKey)!;
-      }
-
-      const result = originalT(key, params);
-      translationCache.set(cacheKey, result);
-      return result;
-    };
-  }, [originalT]);
-
-  return { t, m };
-}
-```
+辞書はロケールと機能ごとに再利用し、表示するときに現在の `t` で翻訳します。MF1 と MF2 は解析済みのメッセージを内部で再利用します。
 
 ## 監視とメトリクス
 
@@ -315,5 +314,5 @@ function measureTranslation<T>(name: string, fn: () => T): T {
 1. **メッセージサイズを最小化** - メッセージを簡潔に保ち、大きなセットを分割
 2. **サーバーコンポーネントを使用** - 静的翻訳をサーバーでレンダリング
 3. **適切な場合は遅延読み込み** - 必要に応じてメッセージを読み込み
-4. **積極的にキャッシュ** - メッセージと翻訳の両方をキャッシュ
+4. **辞書を再利用** - ロケールと機能ごとに辞書をキャッシュ
 5. **バンドルへの影響を監視** - 翻訳がバンドルサイズに与える影響を追跡

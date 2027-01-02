@@ -4,130 +4,81 @@ Optimize bundle size by loading translations only when needed.
 
 ## Dynamic Imports
 
-Load message modules dynamically:
+List the available imports by locale. Each module exports the messages for one language.
 
-```typescript
-// Instead of static import
-// import { messages } from "./messages";
+```ts
+// app/[locale]/products/en.ts
+export default { title: "Products" } as const;
+```
 
-// Use dynamic import
-const loadMessages = async (locale: string) => {
-  const module = await import(`./messages/${locale}`);
-  return module.messages;
-};
-
-// Usage in component
-function MyComponent({ locale }: { locale: string }) {
-  const [messages, setMessages] = useState(null);
-
-  useEffect(() => {
-    loadMessages(locale).then(setMessages);
-  }, [locale]);
-
-  if (!messages) return <div>Loading translations...</div>;
-
-  const { t, m } = useI18n(messages);
-  return <h1>{t(m.title)}</h1>;
-}
+```ts
+// app/[locale]/products/ja.ts
+export default { title: "商品" } as const;
 ```
 
 ## Route-Based Splitting
 
-Split translations by route for Next.js applications:
+In Next.js, read the route parameters and check the locale before loading its dictionary.
 
-```typescript
-// app/[locale]/products/messages.ts
-export const getProductMessages = async (locale: string) => {
-  // Only load the messages for the current locale
-  switch (locale) {
-    case "en":
-      const enModule = await import("./messages/en");
-      return enModule.messages;
-    case "ja":
-      const jaModule = await import("./messages/ja");
-      return jaModule.messages;
-    default:
-      const defaultModule = await import("./messages/en");
-      return defaultModule.messages;
-  }
-};
-
+```tsx
 // app/[locale]/products/page.tsx
-import { getProductMessages } from "./messages";
+import { notFound } from "next/navigation";
+import { getI18n } from "i18n-at/server";
+
+const loaders = { en: () => import("./en"), ja: () => import("./ja") };
 
 export default async function ProductsPage({
-  params: { locale },
+  params,
 }: {
-  params: { locale: string };
+  params: Promise<{ locale: string }>;
 }) {
-  const messages = await getProductMessages(locale);
-  const { t, m } = getI18n(messages, locale);
-
+  const { locale } = await params;
+  if (locale !== "en" && locale !== "ja") notFound();
+  const { default: copy } = await loaders[locale]();
+  const { t, m } = getI18n({ [locale]: copy }, locale);
   return <h1>{t(m.title)}</h1>;
 }
 ```
 
 ## Feature-Based Splitting
 
-Organize translations by feature and load on demand:
+In React, load a feature together with its catalog. Call the hook at the top level of the component that mounts once loading finishes.
 
-```typescript
-// features/checkout/loadMessages.ts
-export async function loadCheckoutMessages(locale: string) {
-  const messages = await import(`./messages/${locale}.ts`);
-  return messages.default;
-}
+```tsx
+// CheckoutForm.tsx
+"use client";
 
-// features/checkout/CheckoutForm.tsx
-("use client");
-import { useState, useEffect } from "react";
-import { useI18n, useLocale } from "i18n-at/client";
+import { useI18n } from "i18n-at/client";
 
-export function CheckoutForm() {
-  const locale = useLocale();
-  const [messages, setMessages] = useState(null);
+const messages = {
+  en: { title: "Checkout" },
+  ja: { title: "お支払い" },
+} as const;
 
-  useEffect(() => {
-    import(`./messages/${locale}.ts`).then((m) => setMessages(m.default));
-  }, [locale]);
-
-  if (!messages) return <LoadingSpinner />;
-
+export default function CheckoutForm() {
   const { t, m } = useI18n(messages);
-  return (
-    <form>
-      <h2>{t(m.title)}</h2>
-      {/* Form fields */}
-    </form>
-  );
+  return <form><h2>{t(m.title)}</h2></form>;
 }
 ```
 
 ## Suspense Integration
 
-Use React Suspense for cleaner lazy loading:
+Load the module when the checkout opens. An ancestor [provider](/api/client-functions#i18nclientprovider) supplies the locale.
 
-```typescript
+```tsx
+// Cart.tsx
+"use client";
+
 import { lazy, Suspense } from "react";
+import { Loading } from "./Loading";
 
-// Create a lazy-loaded component with its messages
-const LazyDashboard = lazy(async () => {
-  const [component, messages] = await Promise.all([
-    import("./Dashboard"),
-    import("./messages"),
-  ]);
+const CheckoutForm = lazy(() => import("./CheckoutForm"));
 
-  // Return component with messages injected
-  return {
-    default: () => <component.default messages={messages.messages} />,
-  };
-});
-
-// Usage
-export function App() {
+export function Cart({ open }: { open: boolean }) {
+  if (!open) return null;
   return (
-    <Suspense fallback={<div>Loading dashboard...</div>}>
-      <LazyDashboard />
+    <Suspense fallback={<Loading />}>
+      <CheckoutForm />
     </Suspense>
   );
 }
@@ -135,43 +86,22 @@ export function App() {
 
 ## Progressive Enhancement
 
-Load core messages immediately, enhance with additional messages:
+Keep the loading label in a small catalog. The loading indicator and the form read the same locale from the surrounding provider.
 
-```typescript
-// Core messages (small, critical)
-const { messages: coreMessages } = defineMessages({
-  en: {
-    loading: "Loading...",
-    error: "Error occurred",
-  },
-});
+```tsx
+// Loading.tsx
+"use client";
 
-// Extended messages (larger, less critical)
-async function loadExtendedMessages(locale: string) {
-  const module = await import(`./extended/${locale}`);
-  return module.messages;
-}
+import { useI18n } from "i18n-at/client";
 
-// Component with progressive loading
-function EnhancedComponent() {
-  const [extendedMessages, setExtendedMessages] = useState(null);
-  const locale = useLocale();
+const messages = {
+  en: { loading: "Loading…" },
+  ja: { loading: "読み込み中…" },
+} as const;
 
-  useEffect(() => {
-    loadExtendedMessages(locale).then(setExtendedMessages);
-  }, [locale]);
-
-  // Use core messages immediately
-  const { t: tCore, m: mCore } = useI18n(coreMessages);
-
-  // Use extended messages when available
-  const extended = extendedMessages ? useI18n(extendedMessages) : null;
-
-  return (
-    <div>
-      <h1>{extended ? extended.t(extended.m.title) : tCore(mCore.loading)}</h1>
-    </div>
-  );
+export function Loading() {
+  const { t, m } = useI18n(messages);
+  return <p role="status">{t(m.loading)}</p>;
 }
 ```
 
@@ -217,7 +147,7 @@ function AddToCartButton() {
     // Add to cart logic
 
     // Preload checkout messages
-    import("@/features/checkout/messages");
+    void import("./CheckoutForm");
   };
 
   return <button onClick={handleClick}>Add to Cart</button>;
