@@ -17,7 +17,7 @@ interface MessageNode {
 ### Messages
 
 ```typescript
-type Messages<T extends MessageNode, TLocales extends string = string> = {
+type Messages<T extends MessageNode = MessageNode, TLocales extends string = string> = {
   [L in TLocales]: T;
 };
 ```
@@ -26,7 +26,7 @@ type Messages<T extends MessageNode, TLocales extends string = string> = {
 
 ### TranslateFn
 
-`TranslateFn` は、メッセージと補間形式に応じて第 2 引数のキーを決めます。補間が必要な場合は第 2 引数を省略できません。[変数の補間](/ja-jp/essentials/interpolation)を参照してください。
+`TranslateFn` は翻訳関数 `t` の型です。パスやメッセージが文字列リテラルの場合、メッセージと補間形式から必要な引数を推論します。型が `string` の入力は実行時に検査します。`t` は本文も受け付けるため、`TranslateFn<"save">` と指定しても未知の文字列は型エラーになりません。詳細は[変数の補間](/ja-jp/essentials/interpolation)を参照してください。
 
 ### ExtractLocaleMessage
 
@@ -127,4 +127,14 @@ type ExtractConfigLocales<T> = T extends ReturnType<
   : never;
 ```
 
-`defineI18nConfig`の結果からロケールのユニオンを抽出します。
+`defineI18nConfig` の戻り値からロケールのユニオン型を取り出します。メッセージから直接取り出す場合は `keyof typeof messages` を使います。
+
+```ts
+import { defineI18nConfig, type ExtractConfigLocales } from "i18n-at";
+
+const config = defineI18nConfig({
+  locales: { en: { name: "English" }, ja: { name: "日本語" } },
+  defaultLocale: "en",
+});
+type AppLocale = ExtractConfigLocales<typeof config>; // "en" | "ja"
+```

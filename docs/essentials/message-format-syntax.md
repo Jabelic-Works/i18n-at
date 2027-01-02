@@ -44,7 +44,7 @@ const { messages } = defineMessages({
 
 The “1” refers to the original MessageFormat syntax (MF1) described in the [ICU User Guide](https://unicode-org.github.io/icu/userguide/format_parse/messages/). i18n-at supports [a subset of MF1](#supported-syntax).
 
-Use the optional `mf1` formatter for counts, rankings, named choices, numbers, dates and times. It requires a build that exports `i18n-at/mf1`. Versions through 0.5.0 do not include it.
+Use the optional `mf1` formatter for counts, rankings, named choices, numbers, dates and times. The `i18n-at/mf1` entry point is available from 0.6.0.
 
 ```ts
 import { defineMessages, getI18n } from "i18n-at";
@@ -180,7 +180,7 @@ For ranges such as “under 10” and “10 or more”, compute a category in th
 
 ## MessageFormat 2
 
-[Unicode MessageFormat 2 (MF2)](https://messageformat.unicode.org/docs/quick-start/) uses `{$name}` for a variable and `{name}` for literal text. The existing `"intl"` mode keeps its simple substitution rules. To try MF2, use a build that exports `i18n-at/mf2` and install the optional engine with `npm install messageformat@^4.1.0`.
+[Unicode MessageFormat 2 (MF2)](https://messageformat.unicode.org/docs/quick-start/) uses `{$name}` for a variable and `{name}` for literal text. The existing `"intl"` mode keeps its simple substitution rules. The `i18n-at/mf2` entry point is available from 0.7.0. Install the optional engine with `npm install messageformat@^4.1.0`.
 
 In this example, `.input` formats the count as a number. `.match` chooses the English plural category. The `*` variant covers all remaining values.
 

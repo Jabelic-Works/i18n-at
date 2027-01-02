@@ -1,31 +1,35 @@
 # クライアント関数
 
+React のフックと Provider は `i18n-at/client` からインポートします。このエントリからは[コア関数](./core-functions)と型もインポートできます。
+
 ## I18nClientProvider
 
-`useI18n`および`useLocale`フックを使用するクライアントコンポーネントにロケールコンテキストを提供するプロバイダーコンポーネントです。
+子コンポーネントで現在のロケールを共有します。`useI18n` や `useLocale` を呼ぶコンポーネントの上位に配置してください。
 
 ### 引数
 
-```typescript
-interface I18nClientProviderProps {
-  locale: string;
-  children: React.ReactNode;
-}
-```
+- `locale` にはメッセージで定義したロケールを文字列で渡します。この値を変えると表示言語が切り替わります。
+- `children` には React ノードを渡します。各コンポーネントは最も近い Provider の値を読み取ります。
 
 ### 例
 
-```typescript
-// app/layout.tsx
+Next.js App Router のレイアウトでは、[ルートパラメータを `await`](https://nextjs.org/docs/app/api-reference/file-conventions/layout#params-optional) し、URL から受け取ったロケールを検証してから Provider に渡します。
+
+```tsx
+// app/[locale]/layout.tsx
+import type { ReactNode } from "react";
+import { notFound } from "next/navigation";
 import { I18nClientProvider } from "i18n-at/client";
 
-export default function Layout({
+export default async function Layout({
   children,
-  params: { locale },
+  params,
 }: {
-  children: React.ReactNode;
-  params: { locale: string };
+  children: ReactNode;
+  params: Promise<{ locale: string }>;
 }) {
+  const { locale } = await params;
+  if (locale !== "en" && locale !== "ja") notFound();
   return (
     <html lang={locale}>
       <body>
@@ -38,62 +42,61 @@ export default function Layout({
 
 ## useI18n
 
-クライアントコンポーネントで翻訳関数にアクセスするためのフックです。
-
 ### 構文
 
-```typescript
-function useI18n<T extends Messages>(
-  messages: T
-): {
-  t: TranslateFunction<T>;
-  m: T[keyof T];
-};
-```
+`useI18n(messages, interpolationFormat?)` は Provider からロケールを取得します。サーバーコンポーネントでは [`getI18n`](./server-functions#geti18n) を使います。
 
 ### パラメータ
 
-- `messages`: `defineMessages`で作成されたメッセージオブジェクト
+- `messages` には、`defineMessages` の戻り値から取り出した `messages` など、言語ごとのメッセージを渡します。
+- `interpolationFormat` の既定値は `"legacy"`（`{name}`）です。[組み込みの文字列形式やフォーマッター](./types#translationformat)を指定できます。同じメッセージをサーバーとクライアントで表示する場合は、両方で同じ形式を指定してください。
 
 ### 戻り値
 
-- `t`: メッセージ参照とパラメータを受け取る翻訳関数
-- `m`: 現在のロケールのメッセージへの直接アクセス
+- `m` は現在の言語のメッセージです。
+- `t` はメッセージやパスを受け取る翻訳関数です。[`TranslateFn`](./types#translatefn) は、選択される可能性があるすべての言語で必要な引数を推論します。
 
 ### 例
 
-```typescript
+```tsx
 "use client";
-import { useI18n } from "i18n-at/client";
-import { messages } from "@/messages";
 
-export default function ClientComponent() {
+import { defineMessages, useI18n } from "i18n-at/client";
+
+const { messages } = defineMessages({
+  en: { greeting: "Hello, {name}!" },
+  ja: { greeting: "{name}さん、こんにちは！" },
+});
+
+export function Greeting({ name }: { name: string }) {
   const { t, m } = useI18n(messages);
-
-  return (
-    <div>
-      <h1>{t(m.title)}</h1>
-      <button onClick={() => alert(t(m.clicked))}>{t(m.button.label)}</button>
-    </div>
-  );
+  return <p>{t(m.greeting, { name })}</p>;
 }
 ```
 
 ### 状態管理との組み合わせ
 
-```typescript
+第 2 引数に [`mf1`](/ja-jp/essentials/message-format-syntax#icu-messageformat-1) を渡すと、件数が変わるたびに英語の単数形と複数形を切り替えられます。
+
+```tsx
 "use client";
+
 import { useState } from "react";
-import { useI18n } from "i18n-at/client";
+import { defineMessages, useI18n } from "i18n-at/client";
+import { mf1 } from "i18n-at/mf1";
 
-export default function Counter() {
-  const { t, m } = useI18n(messages);
-  const [count, setCount] = useState(0);
+const { messages } = defineMessages({
+  en: { files: "{n, plural, one {# file} other {# files}}", add: "Add file" },
+  ja: { files: "{n, number} 件", add: "ファイルを追加" },
+});
 
+export function FileCounter() {
+  const [n, setCount] = useState(0);
+  const { t, m } = useI18n(messages, mf1);
   return (
     <div>
-      <p>{t(m.count, { value: count })}</p>
-      <button onClick={() => setCount(count + 1)}>{t(m.increment)}</button>
+      <p>{t(m.files, { n })}</p>
+      <button onClick={() => setCount(count => count + 1)}>{t(m.add)}</button>
     </div>
   );
 }
@@ -101,42 +104,27 @@ export default function Counter() {
 
 ## useLocale
 
-クライアントコンポーネントで現在のロケールにアクセスするためのフックです。
-
 ### 構文
 
-```typescript
-function useLocale(): string;
-```
+`useLocale()` は `I18nClientProvider` から現在のロケールを取得します。Provider がない場合やロケールが空文字列の場合は、`useLocale` と `useI18n` のどちらも例外を投げます。
 
 ### 戻り値
 
-現在のロケール文字列
+ロケールを文字列で返します。`useLocale<"en" | "ja">()` のように型引数を指定すると、TypeScript 上の戻り値の型だけが絞り込まれます。外部から受け取った値は Provider に渡す前に検証してください。
 
 ### 例
 
-```typescript
+```tsx
 "use client";
+
 import { useLocale } from "i18n-at/client";
 
-export default function LocaleDisplay() {
+export function LocaleDisplay() {
   const locale = useLocale();
-
-  return (
-    <div>
-      <p>Current locale: {locale}</p>
-      <select
-        value={locale}
-        onChange={(e) => {
-          // 新しいロケールに移動
-          window.location.href = `/${e.target.value}`;
-        }}
-      >
-        <option value="en">English</option>
-        <option value="ja">日本語</option>
-        <option value="zh">中文</option>
-      </select>
-    </div>
-  );
+  return <span lang={locale}>{locale}</span>;
 }
 ```
+
+## LocaleContext
+
+`LocaleContext` は Provider が使う React コンテキストです。Provider の外で `useContext(LocaleContext)` を呼ぶと `null` を返します。ロケールが必須のコンポーネントでは `useLocale()` を使ってください。

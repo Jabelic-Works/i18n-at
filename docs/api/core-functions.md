@@ -15,6 +15,19 @@ const { t, m } = getI18n(messages, "en");
 t(m.hello, { name: "Ada" }); // "Hello, Ada!"
 ```
 
+Choose a `locale` from the keys of `messages`. The third argument accepts a [string mode or imported formatter](./types#translationformat).
+
+The leaves of `m` are strings. `t` looks up its input as a path once, even when you pass a value from `m`. If that value matches another key, you get the other key’s translation. Pass `"label"` to translate the original entry in this example.
+
+```ts
+import { getI18n } from "i18n-at";
+
+const { t, m } = getI18n({ en: { label: "save", save: "Save changes" } }, "en");
+m.label;     // "save"
+t(m.label);  // "Save changes"
+t("label");  // "save"
+```
+
 ## defineMessages
 
 Creates type-safe message definitions supporting multiple locales.
@@ -22,9 +35,9 @@ Creates type-safe message definitions supporting multiple locales.
 ### Syntax
 
 ```typescript
-function defineMessages<const T extends MessageNode, const L extends string>(
-  messages: Messages<T, L>
-): { messages: Messages<T, L> };
+function defineMessages<const Catalog extends Messages>(
+  messages: Catalog
+): { messages: Catalog };
 ```
 
 ### Parameters
@@ -60,9 +73,11 @@ const jaMessages = at("ja", messages); // { greeting: "こんにちは、{name}�
 
 ### Type Safety
 
-This function provides complete type inference:
+Each locale retains its string literal types. You can also supply explicit types with `defineMessages<Tree, Locales>(...)`.
 
 ```typescript
+import { defineMessages } from "i18n-at";
+
 const { messages } = defineMessages({
   en: {
     user: {
@@ -72,8 +87,7 @@ const { messages } = defineMessages({
   },
 });
 
-// TypeScript recognizes the exact structure
-type MessageType = typeof messages;
+type UserName = typeof messages.en.user.name; // "Name"
 ```
 
 ## defineI18nConfig
@@ -82,7 +96,7 @@ Creates i18n configuration objects with type safety and helper functions.
 
 ### Syntax
 
-`defineI18nConfig(config)` infers the locales and interpolation format from the [configuration](./types#i18nconfig). The format defaults to `"legacy"`.
+`defineI18nConfig(config)` infers the locales and interpolation format from the [configuration](./types#i18nconfig). The format defaults to `"legacy"`. Your app selects the locale. See [configuration](/essentials/configuration#fallbacklocale) for an example using `fallbackLocale`.
 
 ### Example
 

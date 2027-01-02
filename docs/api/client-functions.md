@@ -1,31 +1,35 @@
 # Client Functions
 
+Import the React hooks and provider from `i18n-at/client`. The same entry point re-exports the [core functions](./core-functions) and types.
+
 ## I18nClientProvider
 
-Provider component that provides locale context to Client Components using `useI18n` and `useLocale` hooks.
+Shares the current locale with descendant components. Put it above any component that calls `useI18n` or `useLocale`.
 
 ### Props
 
-```typescript
-interface I18nClientProviderProps {
-  locale: string;
-  children: React.ReactNode;
-}
-```
+- `locale` is a string. Pass a locale present in your messages. Changing this prop switches languages.
+- `children` accepts a React node. Each component reads the nearest provider.
 
 ### Example
 
-```typescript
-// app/layout.tsx
+In a Next.js App Router layout, [await the route parameters](https://nextjs.org/docs/app/api-reference/file-conventions/layout#params-optional) and check the requested locale before passing it to the provider.
+
+```tsx
+// app/[locale]/layout.tsx
+import type { ReactNode } from "react";
+import { notFound } from "next/navigation";
 import { I18nClientProvider } from "i18n-at/client";
 
-export default function Layout({
+export default async function Layout({
   children,
-  params: { locale },
+  params,
 }: {
-  children: React.ReactNode;
-  params: { locale: string };
+  children: ReactNode;
+  params: Promise<{ locale: string }>;
 }) {
+  const { locale } = await params;
+  if (locale !== "en" && locale !== "ja") notFound();
   return (
     <html lang={locale}>
       <body>
@@ -38,62 +42,61 @@ export default function Layout({
 
 ## useI18n
 
-Hook for accessing translation functions in Client Components.
-
 ### Syntax
 
-```typescript
-function useI18n<T extends Messages>(
-  messages: T
-): {
-  t: TranslateFunction<T>;
-  m: T[keyof T];
-};
-```
+`useI18n(messages, interpolationFormat?)` reads the locale from the provider. For a server component, use [`getI18n`](./server-functions#geti18n).
 
 ### Parameters
 
-- `messages`: Message object created with `defineMessages`
+- `messages` is the catalog, for example the `messages` property returned by `defineMessages`.
+- `interpolationFormat` defaults to `"legacy"` (`{name}`). It accepts a [string mode or formatter](./types#translationformat). When rendering the same messages on the server and client, select the same format on both sides.
 
 ### Returns
 
-- `t`: Translation function that takes message reference and parameters
-- `m`: Direct access to messages for current locale
+- `m` is the current locale’s message tree.
+- `t` translates a message or path. Its [`TranslateFn`](./types#translatefn) type accounts for the parameters required across the possible locales.
 
 ### Example
 
-```typescript
+```tsx
 "use client";
-import { useI18n } from "i18n-at/client";
-import { messages } from "@/messages";
 
-export default function ClientComponent() {
+import { defineMessages, useI18n } from "i18n-at/client";
+
+const { messages } = defineMessages({
+  en: { greeting: "Hello, {name}!" },
+  ja: { greeting: "{name}さん、こんにちは！" },
+});
+
+export function Greeting({ name }: { name: string }) {
   const { t, m } = useI18n(messages);
-
-  return (
-    <div>
-      <h1>{t(m.title)}</h1>
-      <button onClick={() => alert(t(m.clicked))}>{t(m.button.label)}</button>
-    </div>
-  );
+  return <p>{t(m.greeting, { name })}</p>;
 }
 ```
 
 ### Combining with State Management
 
-```typescript
+Pass [`mf1`](/essentials/message-format-syntax#icu-messageformat-1) as the second argument to select the singular or plural form as the count changes.
+
+```tsx
 "use client";
+
 import { useState } from "react";
-import { useI18n } from "i18n-at/client";
+import { defineMessages, useI18n } from "i18n-at/client";
+import { mf1 } from "i18n-at/mf1";
 
-export default function Counter() {
-  const { t, m } = useI18n(messages);
-  const [count, setCount] = useState(0);
+const { messages } = defineMessages({
+  en: { files: "{n, plural, one {# file} other {# files}}", add: "Add file" },
+  ja: { files: "{n, number} 件", add: "ファイルを追加" },
+});
 
+export function FileCounter() {
+  const [n, setCount] = useState(0);
+  const { t, m } = useI18n(messages, mf1);
   return (
     <div>
-      <p>{t(m.count, { value: count })}</p>
-      <button onClick={() => setCount(count + 1)}>{t(m.increment)}</button>
+      <p>{t(m.files, { n })}</p>
+      <button onClick={() => setCount(count => count + 1)}>{t(m.add)}</button>
     </div>
   );
 }
@@ -101,42 +104,27 @@ export default function Counter() {
 
 ## useLocale
 
-Hook for accessing the current locale in Client Components.
-
 ### Syntax
 
-```typescript
-function useLocale(): string;
-```
+`useLocale()` reads the current locale from `I18nClientProvider`. Both hooks throw if the provider is missing or its locale is empty.
 
 ### Returns
 
-Current locale string
+The locale is a string. A type argument such as `useLocale<"en" | "ja">()` only narrows the TypeScript return type. Validate external values before passing them to the provider.
 
 ### Example
 
-```typescript
+```tsx
 "use client";
+
 import { useLocale } from "i18n-at/client";
 
-export default function LocaleDisplay() {
+export function LocaleDisplay() {
   const locale = useLocale();
-
-  return (
-    <div>
-      <p>Current locale: {locale}</p>
-      <select
-        value={locale}
-        onChange={(e) => {
-          // Navigate to new locale
-          window.location.href = `/${e.target.value}`;
-        }}
-      >
-        <option value="en">English</option>
-        <option value="ja">日本語</option>
-        <option value="zh">中文</option>
-      </select>
-    </div>
-  );
+  return <span lang={locale}>{locale}</span>;
 }
 ```
+
+## LocaleContext
+
+`LocaleContext` is the React context used by the provider. Reading it directly with `useContext(LocaleContext)` returns `null` outside the provider. Use `useLocale()` when your component requires a locale.

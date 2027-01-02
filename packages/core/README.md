@@ -7,7 +7,7 @@
 ## ✨ Features
 
 - 🏗️ **Co-location First** - Define messages right where they're used
-- 🛡️ **100% Type-safe** - Full TypeScript support with strict typing
+- 🛡️ **Typed messages** - Infer locale keys and required parameters from message literals
 - 🔍 **IDE Code Jumping** - Jump directly to message definitions
 
 ## 🚀 Quick Start
@@ -41,7 +41,7 @@ Call `getI18n` again when the locale changes. `i18n-at/server` exports the same 
 
 ### ICU MessageFormat 1
 
-Import the optional `mf1` formatter for [ICU MessageFormat 1 (MF1)](https://i18n-at-docs.jabelic.workers.dev/essentials/message-format-syntax#icu-messageformat-1). Versions through 0.5.0 do not include this entry point.
+Import the optional `mf1` formatter for [ICU MessageFormat 1 (MF1)](https://i18n-at-docs.jabelic.workers.dev/essentials/message-format-syntax#icu-messageformat-1). The `i18n-at/mf1` entry point is available from 0.6.0.
 
 ```ts
 import { getI18n } from "i18n-at";
@@ -63,7 +63,7 @@ Dates and times take Unix timestamps in milliseconds. The default zone is UTC. I
 
 ### MessageFormat 2
 
-For [Unicode MessageFormat 2](https://messageformat.unicode.org/docs/quick-start/), use a build with `i18n-at/mf2` and install `messageformat@^4.1.0`. Other formats work without this peer.
+For [Unicode MessageFormat 2](https://messageformat.unicode.org/docs/quick-start/), import `i18n-at/mf2` (available from 0.7.0) and install `messageformat@^4.1.0`. Other formats work without this peer.
 
 ```ts
 import { getI18n } from "i18n-at";
