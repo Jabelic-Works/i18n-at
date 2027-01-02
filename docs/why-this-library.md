@@ -56,13 +56,13 @@ export const { messages } = defineMessages({
   en: {
     dashboard: {
       title: "Dashboard",
-      welcome: "Welcome, {$name}!",
+      welcome: "Welcome, {name}!",
     },
   },
   ja: {
     dashboard: {
       title: "ダッシュボード",
-      welcome: "{$name} さん、ようこそ！",
+      welcome: "{name} さん、ようこそ！",
     },
   },
 });
@@ -132,7 +132,7 @@ export const { messages } = defineMessages({
     dashboard: {
       title: "Dashboard",
       subtitle: "Your overview", // ← Unused? Easy to spot!
-      welcome: "Welcome, {$name}!",
+      welcome: "Welcome, {name}!",
     },
   },
 });

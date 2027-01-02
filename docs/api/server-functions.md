@@ -1,52 +1,46 @@
 # Server Functions
 
-Functions for using i18n-at in Server Components.
+`i18n-at/server` exports the same [functions](./core-functions) and [types](./types) as `i18n-at`. Each call selects its own locale, so concurrent requests can use different languages.
 
 ## getI18n
 
 ### Syntax
 
-```typescript
-function getI18n<T extends Messages>(
-  messages: T,
-  locale: string
-): {
-  t: TranslateFunction<T>;
-  m: T[keyof T];
-};
-```
+`getI18n(messages, locale, interpolationFormat?)`
 
 ### Parameters
 
-- `messages`: Message object created with `defineMessages`
-- `locale`: Current locale string
+- `messages` is a catalog keyed by locale.
+- `locale` must be a key of that catalog. Check values from URLs or headers before passing them in.
+- `interpolationFormat` defaults to `"legacy"` (`{name}`). You can pass a [string mode or imported formatter](./types#translationformat).
 
 ### Returns
 
-Object containing:
-
-- `t`: Translation function that takes message reference and parameters
-- `m`: Direct access to messages for current locale
+`m` is the selected locale’s message tree. `t` is a [translation function](./types#translatefn) that accepts a path or message text. See [path lookup](./core-functions#geti18n) for missing keys.
 
 ### Example
 
-```typescript
+In the Next.js App Router, [await `params`](https://nextjs.org/docs/app/api-reference/file-conventions/page#params-optional) and narrow `locale` to `"en" | "ja"`. This example uses `"intl"` for the `{$name}` placeholder.
+
+```tsx
 // app/[locale]/page.tsx
-import { getI18n } from "i18n-at";
-import { messages } from "@/messages";
+import { notFound } from "next/navigation";
+import { defineMessages, getI18n } from "i18n-at/server";
 
-export default function Page({
-  params: { locale },
+const { messages } = defineMessages({
+  en: { greeting: "Hello, {$name}!" },
+  ja: { greeting: "{$name}さん、こんにちは！" },
+});
+
+export default async function Page({
+  params,
 }: {
-  params: { locale: string };
+  params: Promise<{ locale: string }>;
 }) {
-  const { t, m } = getI18n(messages, locale);
+  const { locale } = await params;
+  if (locale !== "en" && locale !== "ja") notFound();
 
-  return (
-    <div>
-      <h1>{t(m.title)}</h1>
-      <p>{t(m.welcome, { name: "User" })}</p>
-    </div>
-  );
+  const { t, m } = getI18n(messages, locale, "intl");
+  return <h1>{t(m.greeting, { name: "Ada" })}</h1>;
 }
 ```

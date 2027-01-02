@@ -1,12 +1,14 @@
 # TypeScript サポート
 
-i18n-at は一流の TypeScript サポートを提供し、国際化ワークフロー全体で型安全性を保証します。
+TypeScript はメッセージ定義からロケール、プロパティ名、補間に必要な引数を推論します。
 
 ## 型安全なメッセージアクセス
 
-すべてのメッセージパスは完全に型付けされています：
+存在しないプロパティを検出するには `m` を使います。`t` はメッセージ本文も受け付けるため、文字列のパスを直接渡すと入力ミスを検出できない場合があります。
 
-```typescript
+```ts
+import { defineMessages, getI18n } from "i18n-at";
+
 const { messages } = defineMessages({
   en: {
     user: {
@@ -18,42 +20,42 @@ const { messages } = defineMessages({
   },
 });
 
-const { t, m } = useI18n(messages);
+const { t, m } = getI18n(messages, "en");
 
 // ✅ TypeScriptがすべてのパスに自動補完を提供
 t(m.user.profile.name);
 t(m.user.profile.email);
 
-// ❌ TypeScriptエラー - プロパティが存在しない
+// @ts-expect-error TypeScriptエラー - プロパティが存在しない
 t(m.user.profile.phone);
 //               ^^^^^ Property 'phone' does not exist
 ```
 
 ## パラメータの型安全性
 
-TypeScript は必要なすべての補間パラメータの提供を保証します：
+文字列リテラルから必要なパラメータを推論します。次の例では既定の `"legacy"` 形式を使います。
 
-```typescript
+```ts
+import { defineMessages, getI18n } from "i18n-at";
+
 const { messages } = defineMessages({
   en: {
-    greeting: "Hello, {$name}!",
-    orderStatus: "Order {$id} is {$status}",
+    greeting: "Hello, {name}!",
+    orderStatus: "Order {id} is {status}",
   },
 });
 
-const { t, m } = useI18n(messages);
+const { t, m } = getI18n(messages, "en");
 
 // ✅ TypeScriptが正確なパラメータ型を認識
 t(m.greeting, { name: "Alice" });
 t(m.orderStatus, { id: "123", status: "shipped" });
 
-// ❌ TypeScriptエラー - 必要なパラメータが不足
+// @ts-expect-error TypeScriptエラー - 必要なパラメータが不足
 t(m.greeting);
-// Error: Argument of type '{}' is not assignable to parameter
 
-// ❌ TypeScriptエラー - 間違ったパラメータ名
+// @ts-expect-error TypeScriptエラー - 間違ったパラメータ名
 t(m.greeting, { username: "Alice" });
-// Error: Object literal may only specify known properties
 ```
 
 ## 厳密な型チェック
@@ -117,7 +119,9 @@ const { messages } = defineMessages({
 
 動的メッセージアクセス用の型ガードを作成：
 
-```typescript
+```ts
+import { defineMessages, getI18n } from "i18n-at";
+
 const { messages } = defineMessages({
   en: {
     errors: {
@@ -137,7 +141,7 @@ function isValidErrorCode(code: string): code is ErrorCode {
 
 // 型安全性を持った使用法
 function showError(errorCode: string) {
-  const { t, m } = useI18n(messages);
+  const { t, m } = getI18n(messages, "en");
 
   if (isValidErrorCode(errorCode)) {
     return t(m.errors[errorCode]); // TypeScriptがこれが安全であることを認識
@@ -151,8 +155,11 @@ function showError(errorCode: string) {
 
 型安全なジェネリックコンポーネントを作成：
 
-```typescript
-import { defineMessages, Messages } from "i18n-at";
+```tsx
+"use client";
+
+import { defineMessages, type Messages } from "i18n-at";
+import { useI18n } from "i18n-at/client";
 
 // 任意のメッセージ構造を受け入れるジェネリックコンポーネント
 function TranslatedText<T extends Messages>({
@@ -170,7 +177,7 @@ function TranslatedText<T extends Messages>({
 
 // 使用例
 const { messages } = defineMessages({
-  en: { hello: "Hello, {$name}!" },
+  en: { hello: "Hello, {name}!" },
 });
 
 <TranslatedText
@@ -184,12 +191,14 @@ const { messages } = defineMessages({
 
 i18n-at はメッセージ定義から自動的に型を推論します：
 
-```typescript
+```ts
+import { defineMessages, getI18n } from "i18n-at";
+
 const { messages } = defineMessages({
   en: {
     simple: "Simple message",
-    withParam: "Hello, {$name}!",
-    multipleParams: "{$count} items in {$category}",
+    withParam: "Hello, {name}!",
+    multipleParams: "{count} items in {category}",
   },
 });
 
@@ -198,7 +207,7 @@ const { messages } = defineMessages({
 // - m.withParam: { name: string | number } が必要
 // - m.multipleParams: { count: string | number, category: string | number } が必要
 
-const { t, m } = useI18n(messages);
+const { t, m } = getI18n(messages, "en");
 
 // TypeScriptが推論に基づいて正しい使用法を強制
 t(m.simple); // ✅ パラメータ不要
@@ -226,20 +235,15 @@ type LocalizedMessage<T> = T extends { $params: infer P }
 
 ### ユーティリティ型
 
-一般的なパターン用のユーティリティ型を作成：
+補間の構文を型で再実装せずに、翻訳関数から特定のキーの引数を取り出せます。
 
-```typescript
-// すべてのメッセージキーを抽出
-type MessageKeys<T> = T extends Record<string, any>
-  ? {
-      [K in keyof T]: T[K] extends string ? K : MessageKeys<T[K]>;
-    }[keyof T]
-  : never;
+```ts
+import { getI18n } from "i18n-at";
 
-// 特定のメッセージのパラメータ型を取得
-type MessageParams<T> = T extends `${string}{$${infer Param}}${infer Rest}`
-  ? { [K in Param]: string | number } & MessageParams<Rest>
-  : {};
+const { t } = getI18n({ en: { greeting: "Hello, {name}!" } }, "en");
+type GreetingParams = Parameters<typeof t<"greeting">>[1];
+const params: GreetingParams = { name: "Ada" };
+t("greeting", params); // "Hello, Ada!"
 ```
 
 ## 高度な型パターン
@@ -311,8 +315,8 @@ type Paths = MessagePath<{ user: { name: string; email: string } }>;
 function isValidLocale<T extends Messages>(
   locale: string,
   messages: T
-): locale is keyof T {
-  return locale in messages;
+): locale is keyof T & string {
+  return Object.hasOwn(messages, locale);
 }
 
 // 使用例
@@ -322,17 +326,9 @@ if (isValidLocale(locale, messages)) {
 }
 ```
 
-### hasParameters
+### 補間の判定 {#hasparameters}
 
-メッセージがパラメータを持つかをチェックする型ガード：
-
-```typescript
-function hasParameters<T extends string>(
-  message: T
-): message is T & { __params: ExtractParams<T> } {
-  return message.includes("{$");
-}
-```
+必要な引数を型で調べるには、上の [ユーティリティ型](#ユーティリティ型) の例を使います。実行時には補間形式によって同じ文字列の意味が変わります。例えば `{name}` は `"legacy"` では変数、MF2 ではリテラルです。
 
 ## 設定型ユーティリティ
 
@@ -374,7 +370,7 @@ function validateLocale<T extends Messages>(
   locale: string,
   messages: T
 ): LocaleConstraint<T> | undefined {
-  return locale in messages ? (locale as LocaleConstraint<T>) : undefined;
+  return Object.hasOwn(messages, locale) ? (locale as LocaleConstraint<T>) : undefined;
 }
 ```
 

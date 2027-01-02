@@ -15,6 +15,19 @@ const { t, m } = getI18n(messages, "en");
 t(m.hello, { name: "Ada" }); // "Hello, Ada!"
 ```
 
+`locale` には `messages` のキーを指定します。第 3 引数には[組み込みの文字列形式やインポートしたフォーマッター](./types#translationformat)を渡せます。
+
+`m` の各末端の値は文字列です。`t` は受け取った文字列を一度だけパスとして検索するため、訳文が別のキーと一致すると、そのキーの訳文が返ります。次の例で `label` の訳文をそのまま補間するには `t("label")` を使います。
+
+```ts
+import { getI18n } from "i18n-at";
+
+const { t, m } = getI18n({ en: { label: "save", save: "Save changes" } }, "en");
+m.label;     // "save"
+t(m.label);  // "Save changes"
+t("label");  // "save"
+```
+
 ## defineMessages
 
 複数のロケールをサポートした型安全なメッセージ定義を作成します。
@@ -22,9 +35,9 @@ t(m.hello, { name: "Ada" }); // "Hello, Ada!"
 ### 構文
 
 ```typescript
-function defineMessages<const T extends MessageNode, const L extends string>(
-  messages: Messages<T, L>
-): { messages: Messages<T, L> };
+function defineMessages<const Catalog extends Messages>(
+  messages: Catalog
+): { messages: Catalog };
 ```
 
 ### パラメータ
@@ -60,9 +73,11 @@ const jaMessages = at("ja", messages); // { greeting: "こんにちは、{name}�
 
 ### 型安全性
 
-この関数は完全な型推論を提供します：
+言語ごとに文字列リテラルの型を保持します。型を明示する `defineMessages<Tree, Locales>(...)` も使えます。
 
 ```typescript
+import { defineMessages } from "i18n-at";
+
 const { messages } = defineMessages({
   en: {
     user: {
@@ -72,8 +87,7 @@ const { messages } = defineMessages({
   },
 });
 
-// TypeScriptが正確な構造を認識
-type MessageType = typeof messages;
+type UserName = typeof messages.en.user.name; // "Name"
 ```
 
 ## defineI18nConfig
@@ -82,7 +96,7 @@ type MessageType = typeof messages;
 
 ### 構文
 
-`defineI18nConfig(config)` は、[設定](./types#i18nconfig)に指定したロケールと補間形式を推論します。補間形式を省略すると `"legacy"` を返します。
+`defineI18nConfig(config)` は、[設定](./types#i18nconfig)に指定したロケールと補間形式を推論します。補間形式の既定値は `"legacy"` です。ロケールの選択はアプリ側で行います。`fallbackLocale` の使い方は[設定](/ja-jp/essentials/configuration#fallbacklocale)を参照してください。
 
 ### 例
 

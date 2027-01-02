@@ -8,6 +8,8 @@
 
 ```typescript
 // components/UserProfile/messages.ts
+import { defineMessages } from "i18n-at";
+
 export const { messages: userProfileMessages } = defineMessages({
   en: {
     title: "User Profile",
@@ -22,9 +24,12 @@ export const { messages: userProfileMessages } = defineMessages({
     cancel: "キャンセル",
   },
 });
+```
 
+```tsx
 // components/UserProfile/index.tsx
-("use client");
+"use client";
+
 import { useI18n } from "i18n-at/client";
 import { userProfileMessages } from "./messages";
 

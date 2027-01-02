@@ -1,266 +1,82 @@
 # 📚 API Reference
 
-Complete reference for all i18n-at functions and utilities.
+Choose an import path for your application. The core works on its own. Install only the frameworks and formatters you use.
+
+| Import path | When to use it | Public API |
+| --- | --- | --- |
+| [`i18n-at`](/api/core-functions) | Define messages and translate for a known locale | `defineMessages`, `getI18n`, `at`, `defineI18nConfig` |
+| [`i18n-at/server`](/api/server-functions) | Select a locale for each request | Same exports as `i18n-at` |
+| [`i18n-at/client`](/api/client-functions) | Read the locale from a React provider | `I18nClientProvider`, `useI18n`, `useLocale`, `LocaleContext` |
+| [`i18n-at/vue`](/api/vue) | Share a reactive locale within a Vue app | `createI18n` |
+| [`i18n-at/solid`](/api/solid) | Switch locales within a Solid provider | `createI18n` |
+| [`i18n-at/mf1`](/essentials/message-format-syntax#icu-messageformat-1) | ICU MessageFormat 1, available since 0.6.0 | `mf1`, `createMf1` |
+| [`i18n-at/mf2`](/essentials/message-format-syntax#messageformat-2) | MessageFormat 2, available since 0.7.0 with `messageformat@^4.1.0` | `mf2`, `createMf2` |
 
 ## Core Package (`i18n-at`)
 
-Core functions work in any JavaScript environment without React.
-
 ### `getI18n(messages, locale, interpolationFormat?)`
 
-[Translate messages](/api/core-functions#geti18n) with an explicit locale. The same function is available from `i18n-at/server`.
+[`getI18n`](/api/core-functions#geti18n) returns `m`, the selected message tree, and `t`, the translation function. Pass a literal locale to infer the messages for that locale alone.
+
+```ts
+import { defineMessages, getI18n } from "i18n-at";
+
+const { messages } = defineMessages({
+  en: { greeting: "Hello, {name}!" },
+  ja: { greeting: "{name}さん、こんにちは！" },
+});
+
+const { t, m } = getI18n(messages, "ja");
+t(m.greeting, { name: "Ada" }); // "Adaさん、こんにちは！"
+```
 
 ### `defineI18nConfig(config)`
 
-Define internationalization configuration with locales, default locale, and formatting options.
-
-**Parameters:**
-
-- `config`: I18nConfig object containing locales, defaultLocale, and optional settings
-
-**Returns:**
-
-- Configuration object with additional helper methods
-
-**Example:**
-
-```typescript
-import { defineI18nConfig } from "i18n-at";
-
-const i18nConfig = defineI18nConfig({
-  locales: {
-    en: { name: "English", direction: "ltr" },
-    ja: { name: "日本語", direction: "ltr" },
-    ar: { name: "العربية", direction: "rtl" },
-  },
-  defaultLocale: "en",
-  fallbackLocale: "en",
-  interpolationFormat: "legacy", // {name} format
-});
-
-// Helper methods available
-i18nConfig.localeKeys; // ["en", "ja", "ar"]
-i18nConfig.isValidLocale("en"); // true
-i18nConfig.getLocaleConfig("ja"); // { name: "日本語", direction: "ltr" }
-```
+[`defineI18nConfig`](/api/core-functions#definei18nconfig) returns your settings, `localeKeys`, `isValidLocale` and `getLocaleConfig`. Pass the chosen locale and format to the translator explicitly.
 
 ### `defineMessages(messages)`
 
-Define internationalized messages with full type safety.
-
-**Parameters:**
-
-- `messages`: Object containing locale keys and their corresponding message objects
-
-**Returns:**
-
-- Object with `messages` property containing the defined messages
-
-**Example:**
-
-```typescript
-const { messages } = defineMessages({
-  en: { hello: "Hello" },
-  ja: { hello: "こんにちは" },
-});
-```
+[`defineMessages`](/api/core-functions#definemessages) returns `{ messages }` and preserves each locale’s literal values for inference.
 
 ### `at(locale, messages)`
 
-Get type-safe locale-specific messages for a specific locale.
-
-**Parameters:**
-
-- `locale`: String representing the target locale (e.g., "en-US", "ja-JP")
-- `messages`: Messages object returned from `defineMessages`
-
-**Returns:**
-
-- Typed object containing messages for the specified locale
-
-**Example:**
-
-```typescript
-const enMessages = at("en-US", messages); // Type: { hello: string }
-const jaMessages = at("ja-JP", messages); // Type: { hello: string }
-```
+[`at`](/api/core-functions#at) selects one locale’s messages. For the example above, `at("ja", messages)` returns `messages.ja`.
 
 ### Available Types
 
-This package also exports all the core types:
-
-```typescript
-import type {
-  LocaleConfig,
-  I18nConfig,
-  InterpolationFormat,
-  TranslationFormat,
-  ExtractLocales,
-  ExtractDefaultLocale,
-  ExtractConfigLocales,
-  MessageNode,
-  Messages,
-  ExtractLocaleMessage,
-  TranslateFn,
-} from "i18n-at";
-```
+See [Type definitions](/api/types) for the public types and [type extraction utilities](#type-extraction-utilities) for examples.
 
 ## Server Package (`i18n-at/server`)
 
-Server-side functions for use in React Server Components and API routes.
+### `getI18n(messages, locale, interpolationFormat?)` {#geti18n-messages-locale}
 
-### `getI18n(messages, locale)`
-
-Server-side translation function that returns both translator and messages.
-
-**Parameters:**
-
-- `messages`: Messages object returned from `defineMessages`
-- `locale`: String representing the current locale
-
-**Returns:**
-
-- Object with `t` (translator function) and `m` (messages object) properties
-
-**Example:**
-
-```typescript
-import { getI18n } from "i18n-at/server";
-
-const { t, m } = getI18n(messages, "en");
-const text = t(m.hello); // "Hello" with full type safety
-```
-
-**Usage in Server Components:**
-
-```typescript
-// app/[locale]/page.tsx
-import { getI18n } from "i18n-at/server";
-import { messages } from "./messages";
-
-export default function Page({ params: { locale } }) {
-  const { t, m } = getI18n(messages, locale);
-
-  return <h1>{t(m.dashboard.title)}</h1>;
-}
-```
+Validate the locale from the request before translating. The [server example](/api/server-functions#geti18n) uses Next.js route parameters.
 
 ### Available Functions
 
-```typescript
-import { getI18n } from "i18n-at/server";
-```
+`i18n-at/server` re-exports the [core functions](/api/core-functions) and types.
 
 ## Client Package (`i18n-at/client`)
 
-Client-side functions and components for use in React Client Components.
+### `useI18n(messages, interpolationFormat?)` {#usei18n-messages}
 
-### `useI18n(messages)`
-
-Client-side translation hook that returns both translator and messages.
-
-**Parameters:**
-
-- `messages`: Messages object returned from `defineMessages`
-
-**Returns:**
-
-- Object with `t` (translator function) and `m` (messages object) properties
-
-**Example:**
-
-```typescript
-const { t, m } = useI18n(messages);
-const text = t(m.hello); // Translated text with full type safety
-```
-
-**Usage in Client Components:**
-
-```typescript
-"use client";
-import { useI18n } from "i18n-at/client";
-import { messages } from "./messages";
-
-export default function Component() {
-  const { t, m } = useI18n(messages);
-
-  return <h1>{t(m.dashboard.title)}</h1>;
-}
-```
+[`useI18n`](/api/client-functions#usei18n) returns `{ t, m }` for the nearest React provider’s locale. Pass the same format you use on the server.
 
 ### `useLocale()`
 
-Client-side hook to get the current locale.
-
-**Returns:**
-
-- String representing the current locale
-
-**Example:**
-
-```typescript
-"use client";
-import { useLocale } from "i18n-at/client";
-
-export default function Component() {
-  const locale = useLocale(); // e.g., "en-US"
-
-  return <p>Current locale: {locale}</p>;
-}
-```
+[`useLocale`](/api/client-functions#uselocale) reads the current locale string.
 
 ### `I18nClientProvider`
 
-Provider component that sets up the i18n context for client-side components.
-
-**Props:**
-
-- `locale`: String representing the current locale
-- `children`: React children to wrap
-
-**Example:**
-
-```typescript
-import { I18nClientProvider } from "i18n-at/client";
-
-export default function RootLayout({ children, params: { locale } }) {
-  return (
-    <html lang={locale}>
-      <body>
-        <I18nClientProvider locale={locale}>{children}</I18nClientProvider>
-      </body>
-    </html>
-  );
-}
-```
+[`I18nClientProvider`](/api/client-functions#i18nclientprovider) shares a locale with its descendants. Change its `locale` prop to switch languages.
 
 ### `LocaleContext`
 
-React context that provides the current locale. Generally, you should use `useLocale()` instead of accessing this directly.
-
-**Example (Advanced Usage):**
-
-```typescript
-import { useContext } from "react";
-import { LocaleContext } from "i18n-at/client";
-
-function CustomComponent() {
-  const locale = useContext(LocaleContext);
-  // Note: useLocale() is preferred over direct context access
-  return <div>Current locale: {locale}</div>;
-}
-```
+[`LocaleContext`](/api/client-functions#localecontext) is the underlying React context. Its default value is `null`.
 
 ### Available Functions & Components
 
-```typescript
-import {
-  useI18n,
-  useLocale,
-  I18nClientProvider,
-  LocaleContext,
-} from "i18n-at/client";
-```
+This entry point exports the React APIs above and the core exports. For other frameworks, see [Vue](/api/vue) and [Solid](/api/solid).
 
 ## Type Utilities
 
@@ -268,169 +84,77 @@ import {
 
 #### `LocaleConfig`
 
-Interface for defining locale-specific configuration.
-
-```typescript
-interface LocaleConfig {
-  name: string; // Display name
-}
-```
+[`LocaleConfig`](/api/types#localeconfig) requires a display name for each locale.
 
 #### `I18nConfig<TLocales>`
 
-[`I18nConfig<TLocales>`](/api/types#i18nconfig) accepts string modes by default. Use the second type parameter to specify a formatter, or let `defineI18nConfig` infer it.
+[`I18nConfig`](/api/types#i18nconfig) accepts string modes by default. A second type argument selects a formatter.
 
 #### `InterpolationFormat`
 
-[`InterpolationFormat`](/api/types#interpolationformat) covers the four built-in modes `"legacy"`, `"intl"`, `"double"` and `"none"`.
+[`InterpolationFormat`](/api/types#interpolationformat) covers `"legacy"`, `"intl"`, `"double"` and `"none"`.
 
 #### `TranslationFormat`
 
-[`TranslationFormat`](/api/types#translationformat) also accepts `mf1` from `i18n-at/mf1` and `mf2` from `i18n-at/mf2`.
+[`TranslationFormat`](/api/types#translationformat) also accepts the imported `mf1` and `mf2` objects.
 
 ### Message Types
 
 #### `MessageNode`
 
-Type for message structure - can be a string or nested object.
-
-```typescript
-type MessageNode = string | { [key: string]: MessageNode };
-```
+A [`MessageNode`](/api/types#messagenode) is an object whose values are strings or nested message objects.
 
 #### `Messages<T, TLocales>`
 
-Type for the complete messages object with all locales.
-
-```typescript
-type Messages<T extends MessageNode, TLocales extends string> = Record<
-  TLocales,
-  T
->;
-```
+[`Messages`](/api/types#messages) maps locale keys to message trees.
 
 #### `TranslateFn`
 
-The translator infers the [required parameters](/essentials/interpolation) from literal messages and known paths. Each value must be a string or number.
+[`TranslateFn`](/api/types#translatefn) infers required parameters from the message text and format.
 
 ### Type Extraction Utilities
 
-#### `ExtractConfigLocales<T>`
+```ts
+import { defineI18nConfig, defineMessages } from "i18n-at";
+import type {
+  ExtractConfigLocales, ExtractDefaultLocale, ExtractLocaleMessage, ExtractLocales,
+} from "i18n-at";
 
-Extract locale types from a messages configuration.
-
-**Example:**
-
-```typescript
-const { messages } = defineMessages({
-  en: { hello: "Hello" },
-  ja: { hello: "こんにちは" },
-  zh: { hello: "你好" },
-});
-
-export type AppLocale = ExtractConfigLocales<typeof messages>;
-// AppLocale = "en" | "ja" | "zh"
-```
-
-#### `ExtractLocales<T>`
-
-Extract locale union type from an I18nConfig.
-
-**Example:**
-
-```typescript
 const config = defineI18nConfig({
   locales: { en: { name: "English" }, ja: { name: "日本語" } },
   defaultLocale: "en",
 });
-
-type Locales = ExtractLocales<typeof config>;
-// Locales = "en" | "ja"
-```
-
-#### `ExtractDefaultLocale<T>`
-
-Extract the default locale type from an I18nConfig.
-
-**Example:**
-
-```typescript
-const config = defineI18nConfig({
-  locales: { en: { name: "English" }, ja: { name: "日本語" } },
-  defaultLocale: "en",
-});
-
-type DefaultLocale = ExtractDefaultLocale<typeof config>;
-// DefaultLocale = "en"
-```
-
-#### `ExtractLocaleMessage<T, TLocale>`
-
-Extract message type for a specific locale.
-
-**Example:**
-
-```typescript
 const { messages } = defineMessages({
   en: { greeting: "Hello" },
   ja: { greeting: "こんにちは" },
 });
 
-type EnglishMessages = ExtractLocaleMessage<typeof messages, "en">;
-// EnglishMessages = { greeting: string }
+type AppLocale = ExtractConfigLocales<typeof config>; // "en" | "ja"
+type Locales = ExtractLocales<typeof config>; // "en" | "ja"
+type DefaultLocale = ExtractDefaultLocale<typeof config>; // "en"
+type English = ExtractLocaleMessage<typeof messages, "en">; // typeof messages.en
 ```
+
+#### `ExtractConfigLocales<T>`
+
+Use the result of `defineI18nConfig`. To get the locales directly from a message catalog, use `keyof typeof messages`.
+
+#### `ExtractLocales<T>`
+
+Reads the keys of the configuration’s `locales` object.
+
+#### `ExtractDefaultLocale<T>`
+
+Reads the type of `defaultLocale`.
+
+#### `ExtractLocaleMessage<T, TLocale>`
+
+Selects the message tree for one locale in the catalog.
 
 ## Message Interpolation
 
-The `t` function supports variable interpolation using the `{$variableName}` syntax:
-
-**Message Definition:**
-
-```typescript
-const { messages } = defineMessages({
-  en: {
-    dashboard: { title: "Dashboard" },
-    greeting: "Hello, {$name}!",
-    itemCount: "You have {$count} items",
-  },
-});
-```
-
-**Usage:**
-
-```typescript
-const { t, m } = getI18n(messages, "en", "intl");
-
-// Simple interpolation
-t(m.greeting, { name: "Alice" }); // "Hello, Alice!"
-
-// Multiple variables
-t(m.itemCount, { count: 5 }); // "You have 5 items"
-```
+The default `"legacy"` mode uses `{name}`. For `{$name}` substitution, pass `"intl"`. See [Variable interpolation](/essentials/interpolation) for all four modes and [Message format syntax](/essentials/message-format-syntax) for MF1 and MF2.
 
 ## TypeScript Integration
 
-i18n-at provides full TypeScript support:
-
-- **Message autocomplete**: Full IntelliSense for all your message paths
-- **Parameter validation**: Type checking for interpolation parameters
-- **Locale validation**: Compile-time checks for valid locale strings
-- **IDE navigation**: F12 jumping to message definitions
-
-**Example of type safety:**
-
-```typescript
-const { t, m } = useI18n(messages, "intl");
-
-// ✅ This works - valid message path
-t(m.dashboard.title);
-
-// ❌ TypeScript error - invalid path
-t(m.dashboard.nonexistent);
-
-// ❌ TypeScript error - missing required parameter
-t(m.greeting); // Missing 'name' parameter
-
-// ✅ This works - all parameters provided
-t(m.greeting, { name: "Alice" });
-```
+Use `m.greeting` for editor completion and navigation to the declaration. Known paths such as `t("greeting", { name: "Ada" })` also infer parameters. An arbitrary string is valid input because `t` can translate literal text. See [how path lookup works](/api/core-functions#geti18n).

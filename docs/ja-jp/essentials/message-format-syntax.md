@@ -50,7 +50,7 @@ getI18n(messages, "ja", "intl").t("例は {{$name}} です"); // "例は {{$name
 ファイル一覧の見出しを例に、同じ `count` から言語ごとに異なる文を作ってみましょう。日本語では 0 件のときだけ文を変え、英語ではさらに `file` と `files` を使い分けます。
 
 ::: info 対応バージョン
-`i18n-at/mf1` を含むバージョンが必要です。0.5.0 以前には含まれていません。
+`i18n-at/mf1` は 0.6.0 から利用できます。
 :::
 
 `i18n-at/mf1` からインポートした `mf1` を `getI18n` の第3引数に渡します。文字列の `"mf1"` を渡すと型エラーになります。従来の形式だけを使うアプリには MF1 のパーサーが入りません。
@@ -297,7 +297,7 @@ en.t(fileCount, { n: 2 }); // "2 files"
 
 ## MessageFormat 2
 
-[Unicode MessageFormat 2（MF2）](https://messageformat.unicode.org/docs/quick-start/) では、`{$name}` が変数、`{name}` が文字列です。既存の `"intl"` の置換規則は変わりません。MF2 を試すには、`i18n-at/mf2` を公開しているビルドを使い、`npm install messageformat@^4.1.0` で追加のパッケージをインストールします。
+[Unicode MessageFormat 2（MF2）](https://messageformat.unicode.org/docs/quick-start/) では、`{$name}` が変数、`{name}` が文字列です。既存の `"intl"` の置換規則は変わりません。`i18n-at/mf2` は 0.7.0 から利用できます。MF2 を使う場合は `npm install messageformat@^4.1.0` で追加のパッケージをインストールしてください。
 
 次の例では `.input` で件数を数値として扱い、`.match` で英語の複数形の規則に従って表示を選びます。`*` はほかの条件に当てはまらない場合に使います。
 

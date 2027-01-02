@@ -17,7 +17,7 @@ Base interface for message structure.
 ### Messages
 
 ```typescript
-type Messages<T extends MessageNode, TLocales extends string = string> = {
+type Messages<T extends MessageNode = MessageNode, TLocales extends string = string> = {
   [L in TLocales]: T;
 };
 ```
@@ -26,7 +26,7 @@ Type for defining messages across multiple locales.
 
 ### TranslateFn
 
-`TranslateFn` derives the keys of its second argument from the message and interpolation format. Messages with placeholders require that argument. See [Variable interpolation](/essentials/interpolation).
+`TranslateFn` is the type of `t`. Literal paths and message text let TypeScript infer required parameters for the selected format. A dynamic `string` is checked at runtime. Because `t` also accepts literal text, even `TranslateFn<"save">` accepts other strings. See [Variable interpolation](/essentials/interpolation).
 
 ### ExtractLocaleMessage
 
@@ -127,4 +127,14 @@ type ExtractConfigLocales<T> = T extends ReturnType<
   : never;
 ```
 
-Extracts locale union from `defineI18nConfig` result.
+Extracts the locale union from the result of `defineI18nConfig`. To derive it directly from the catalog, use `keyof typeof messages`.
+
+```ts
+import { defineI18nConfig, type ExtractConfigLocales } from "i18n-at";
+
+const config = defineI18nConfig({
+  locales: { en: { name: "English" }, ja: { name: "日本語" } },
+  defaultLocale: "en",
+});
+type AppLocale = ExtractConfigLocales<typeof config>; // "en" | "ja"
+```

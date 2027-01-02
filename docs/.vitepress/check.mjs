@@ -13,6 +13,8 @@ const read = (file) => readFileSync(`${dist}/${file}`, "utf8");
 const files = readdirSync(dist, { recursive: true });
 const pages = files.filter((file) => file.endsWith(".html") && file !== "404.html");
 const sitemap = read("sitemap.xml");
+const core = JSON.parse(readFileSync("packages/core/package.json", "utf8"));
+const entryPoints = Object.keys(core.exports).map((path) => core.name + path.slice(1));
 
 assert.match(read("_headers"), /X-Content-Type-Options: nosniff/);
 for (const lang of ["", "ja-jp/"]) {
@@ -68,6 +70,17 @@ try {
     }
 
     const ja = path.startsWith("/ja-jp/");
+    const home = ja ? "/ja-jp/" : "/";
+    if (path === home + "api-reference") {
+      const imports = await page.locator(".vp-doc table a code").allTextContents();
+      for (const name of entryPoints) {
+        assert(imports.includes(name), `Missing API link for ${name} at ${path}`);
+      }
+      for (const adapter of ["client-functions", "vue", "solid"]) {
+        const href = home + "api/" + adapter;
+        assert(await page.locator(`.VPSidebar a[href="${href}"]`).count(), `Missing sidebar link to ${href}`);
+      }
+    }
     assert.equal(await page.locator("html").getAttribute("lang"), ja ? "ja-JP" : "en-US");
     assert.equal(await page.locator('link[rel="canonical"]').getAttribute("href"), hostname + path);
     assert(sitemap.includes(`<loc>${hostname}${path}</loc>`), `Missing sitemap entry for ${path}`);

@@ -4,130 +4,81 @@
 
 ## 動的インポート
 
-メッセージモジュールを動的に読み込み：
+読み込むファイルをロケールごとに決めておきます。各ファイルはその言語のメッセージだけをエクスポートします。
 
-```typescript
-// 静的インポートの代わりに
-// import { messages } from "./messages";
+```ts
+// app/[locale]/products/en.ts
+export default { title: "Products" } as const;
+```
 
-// 動的インポートを使用
-const loadMessages = async (locale: string) => {
-  const module = await import(`./messages/${locale}`);
-  return module.messages;
-};
-
-// コンポーネントでの使用
-function MyComponent({ locale }: { locale: string }) {
-  const [messages, setMessages] = useState(null);
-
-  useEffect(() => {
-    loadMessages(locale).then(setMessages);
-  }, [locale]);
-
-  if (!messages) return <div>Loading translations...</div>;
-
-  const { t, m } = useI18n(messages);
-  return <h1>{t(m.title)}</h1>;
-}
+```ts
+// app/[locale]/products/ja.ts
+export default { title: "商品" } as const;
 ```
 
 ## ルートベースの分割
 
-Next.js アプリケーションのルートごとに翻訳を分割：
+Next.js ではルートのパラメータを取得し、対応するロケールに絞ってから辞書を読み込みます。
 
-```typescript
-// app/[locale]/products/messages.ts
-export const getProductMessages = async (locale: string) => {
-  // 現在のロケールのメッセージのみを読み込み
-  switch (locale) {
-    case "en":
-      const enModule = await import("./messages/en");
-      return enModule.messages;
-    case "ja":
-      const jaModule = await import("./messages/ja");
-      return jaModule.messages;
-    default:
-      const defaultModule = await import("./messages/en");
-      return defaultModule.messages;
-  }
-};
-
+```tsx
 // app/[locale]/products/page.tsx
-import { getProductMessages } from "./messages";
+import { notFound } from "next/navigation";
+import { getI18n } from "i18n-at/server";
+
+const loaders = { en: () => import("./en"), ja: () => import("./ja") };
 
 export default async function ProductsPage({
-  params: { locale },
+  params,
 }: {
-  params: { locale: string };
+  params: Promise<{ locale: string }>;
 }) {
-  const messages = await getProductMessages(locale);
-  const { t, m } = getI18n(messages, locale);
-
+  const { locale } = await params;
+  if (locale !== "en" && locale !== "ja") notFound();
+  const { default: copy } = await loaders[locale]();
+  const { t, m } = getI18n({ [locale]: copy }, locale);
   return <h1>{t(m.title)}</h1>;
 }
 ```
 
 ## 機能ベースの分割
 
-機能ごとに翻訳を整理し、オンデマンドで読み込み：
+React では機能ごとにコンポーネントと辞書を一緒に読み込めます。フックは読み込み後にマウントされるコンポーネントのトップレベルで呼びます。
 
-```typescript
-// features/checkout/loadMessages.ts
-export async function loadCheckoutMessages(locale: string) {
-  const messages = await import(`./messages/${locale}.ts`);
-  return messages.default;
-}
+```tsx
+// CheckoutForm.tsx
+"use client";
 
-// features/checkout/CheckoutForm.tsx
-("use client");
-import { useState, useEffect } from "react";
-import { useI18n, useLocale } from "i18n-at/client";
+import { useI18n } from "i18n-at/client";
 
-export function CheckoutForm() {
-  const locale = useLocale();
-  const [messages, setMessages] = useState(null);
+const messages = {
+  en: { title: "Checkout" },
+  ja: { title: "お支払い" },
+} as const;
 
-  useEffect(() => {
-    import(`./messages/${locale}.ts`).then((m) => setMessages(m.default));
-  }, [locale]);
-
-  if (!messages) return <LoadingSpinner />;
-
+export default function CheckoutForm() {
   const { t, m } = useI18n(messages);
-  return (
-    <form>
-      <h2>{t(m.title)}</h2>
-      {/* フォームフィールド */}
-    </form>
-  );
+  return <form><h2>{t(m.title)}</h2></form>;
 }
 ```
 
 ## Suspense 統合
 
-より簡潔な遅延読み込みに React Suspense を使用：
+チェックアウト画面を開いたときに初めてモジュールを読み込みます。親の [Provider](/ja-jp/api/client-functions#i18nclientprovider) が現在のロケールを渡します。
 
-```typescript
+```tsx
+// Cart.tsx
+"use client";
+
 import { lazy, Suspense } from "react";
+import { Loading } from "./Loading";
 
-// メッセージと一緒に遅延読み込みされるコンポーネントを作成
-const LazyDashboard = lazy(async () => {
-  const [component, messages] = await Promise.all([
-    import("./Dashboard"),
-    import("./messages"),
-  ]);
+const CheckoutForm = lazy(() => import("./CheckoutForm"));
 
-  // メッセージが注入されたコンポーネントを返す
-  return {
-    default: () => <component.default messages={messages.messages} />,
-  };
-});
-
-// 使用例
-export function App() {
+export function Cart({ open }: { open: boolean }) {
+  if (!open) return null;
   return (
-    <Suspense fallback={<div>Loading dashboard...</div>}>
-      <LazyDashboard />
+    <Suspense fallback={<Loading />}>
+      <CheckoutForm />
     </Suspense>
   );
 }
@@ -135,43 +86,22 @@ export function App() {
 
 ## プログレッシブエンハンスメント
 
-コアメッセージを即座に読み込み、追加メッセージで拡張：
+読み込み中の表示には、小さな辞書を用意します。フォームと同じ Provider の内側で呼ぶと、どちらも同じ言語になります。
 
-```typescript
-// コアメッセージ（小さく、重要）
-const { messages: coreMessages } = defineMessages({
-  en: {
-    loading: "Loading...",
-    error: "Error occurred",
-  },
-});
+```tsx
+// Loading.tsx
+"use client";
 
-// 拡張メッセージ（大きく、重要度が低い）
-async function loadExtendedMessages(locale: string) {
-  const module = await import(`./extended/${locale}`);
-  return module.messages;
-}
+import { useI18n } from "i18n-at/client";
 
-// プログレッシブ読み込みを持つコンポーネント
-function EnhancedComponent() {
-  const [extendedMessages, setExtendedMessages] = useState(null);
-  const locale = useLocale();
+const messages = {
+  en: { loading: "Loading…" },
+  ja: { loading: "読み込み中…" },
+} as const;
 
-  useEffect(() => {
-    loadExtendedMessages(locale).then(setExtendedMessages);
-  }, [locale]);
-
-  // コアメッセージを即座に使用
-  const { t: tCore, m: mCore } = useI18n(coreMessages);
-
-  // 利用可能になったら拡張メッセージを使用
-  const extended = extendedMessages ? useI18n(extendedMessages) : null;
-
-  return (
-    <div>
-      <h1>{extended ? extended.t(extended.m.title) : tCore(mCore.loading)}</h1>
-    </div>
-  );
+export function Loading() {
+  const { t, m } = useI18n(messages);
+  return <p role="status">{t(m.loading)}</p>;
 }
 ```
 
@@ -217,7 +147,7 @@ function AddToCartButton() {
     // カートに追加のロジック
 
     // チェックアウトメッセージを事前読み込み
-    import("@/features/checkout/messages");
+    void import("./CheckoutForm");
   };
 
   return <button onClick={handleClick}>Add to Cart</button>;

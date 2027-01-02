@@ -50,18 +50,21 @@ t(m.dashboard.welcome, { name: "Ada" }); // "Welcome, Ada!"
 
 ## Optional Next.js integration
 
-Use in Next.js Server Components:
+Put the message module above next to your page in `app/[locale]/`. Validate the URL locale before calling [`getI18n`](/api/server-functions#geti18n).
 
-```typescript
+```tsx
 // app/[locale]/page.tsx
+import { notFound } from "next/navigation";
 import { getI18n } from "i18n-at";
 import { messages } from "./messages";
 
-export default function Page({
-  params: { locale },
+export default async function Page({
+  params,
 }: {
-  params: { locale: string };
+  params: Promise<{ locale: string }>;
 }) {
+  const { locale } = await params;
+  if (locale !== "en" && locale !== "ja" && locale !== "zh") notFound();
   const { t, m } = getI18n(messages, locale); // Type-safe & IDE jumping!
 
   return (
@@ -75,20 +78,20 @@ export default function Page({
 
 ### Client Components
 
-Use in Client Components with hooks:
+In a Client Component, use the [provider](#provider-setup) below to share the locale.
 
-```typescript
-// components/Dashboard.tsx
+```tsx
+// app/[locale]/Dashboard.tsx
 "use client";
 import { useI18n, useLocale } from "i18n-at/client";
 import { messages } from "./messages";
 
 export default function Dashboard() {
   const locale = useLocale();
-  const { t, m } = useI18n(messages); // IDE jumping works!
+  const { t, m } = useI18n(messages);
 
   return (
-    <div>
+    <div lang={locale}>
       <h1>{t(m.dashboard.title)}</h1>
       <p>{t(m.dashboard.welcome, { name: "User" })}</p>
     </div>
@@ -98,19 +101,22 @@ export default function Dashboard() {
 
 ### Provider Setup
 
-Set up the i18n provider in your app:
+Put the root layout inside the dynamic segment so it receives the locale.
 
-```typescript
-// app/layout.tsx
+```tsx
+// app/[locale]/layout.tsx
+import { notFound } from "next/navigation";
 import { I18nClientProvider } from "i18n-at/client";
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
-  params: { locale },
+  params,
 }: {
   children: React.ReactNode;
-  params: { locale: string };
+  params: Promise<{ locale: string }>;
 }) {
+  const { locale } = await params;
+  if (locale !== "en" && locale !== "ja" && locale !== "zh") notFound();
   return (
     <html lang={locale}>
       <body>
@@ -123,9 +129,9 @@ export default function RootLayout({
 
 ## 🎉 That's It!
 
-You now have a fully type-safe internationalization setup! The key benefits you'll notice immediately:
+Use the message tree to discover the available translations.
 
-- ✅ **Full type safety** - TypeScript will catch translation errors
+- ✅ **Parameter checking** - TypeScript checks required parameters for message literals
 - ✅ **IDE jumping** - Press F12 on any message to jump to its definition
 - ✅ **Co-location** - Messages are defined where they're used
 - ✅ **Auto-completion** - Full IntelliSense support for all your messages

@@ -1,12 +1,14 @@
 # TypeScript Support
 
-i18n-at provides first-class TypeScript support, ensuring type safety throughout your internationalization workflow.
+TypeScript infers locales, property names and required parameters from the message catalog.
 
 ## Type-Safe Message Access
 
-All message paths are fully typed:
+Use `m` to catch misspelled properties. A string passed to `t` can also be literal text, so a misspelled path may compile.
 
-```typescript
+```ts
+import { defineMessages, getI18n } from "i18n-at";
+
 const { messages } = defineMessages({
   en: {
     user: {
@@ -18,42 +20,42 @@ const { messages } = defineMessages({
   },
 });
 
-const { t, m } = useI18n(messages);
+const { t, m } = getI18n(messages, "en");
 
 // ✅ TypeScript provides autocomplete for all paths
 t(m.user.profile.name);
 t(m.user.profile.email);
 
-// ❌ TypeScript error - property doesn't exist
+// @ts-expect-error TypeScript error - property doesn't exist
 t(m.user.profile.phone);
 //               ^^^^^ Property 'phone' does not exist
 ```
 
 ## Parameter Type Safety
 
-TypeScript ensures you provide all required interpolation parameters:
+Literal messages let TypeScript check required parameters. This example uses the default `"legacy"` mode.
 
-```typescript
+```ts
+import { defineMessages, getI18n } from "i18n-at";
+
 const { messages } = defineMessages({
   en: {
-    greeting: "Hello, {$name}!",
-    orderStatus: "Order {$id} is {$status}",
+    greeting: "Hello, {name}!",
+    orderStatus: "Order {id} is {status}",
   },
 });
 
-const { t, m } = useI18n(messages);
+const { t, m } = getI18n(messages, "en");
 
 // ✅ TypeScript knows the exact parameter types
 t(m.greeting, { name: "Alice" });
 t(m.orderStatus, { id: "123", status: "shipped" });
 
-// ❌ TypeScript error - missing required parameters
+// @ts-expect-error TypeScript error - missing required parameters
 t(m.greeting);
-// Error: Argument of type '{}' is not assignable to parameter
 
-// ❌ TypeScript error - wrong parameter names
+// @ts-expect-error TypeScript error - wrong parameter names
 t(m.greeting, { username: "Alice" });
-// Error: Object literal may only specify known properties
 ```
 
 ## Strict Type Checking
@@ -117,7 +119,9 @@ const { messages } = defineMessages({
 
 Create type guards for dynamic message access:
 
-```typescript
+```ts
+import { defineMessages, getI18n } from "i18n-at";
+
 const { messages } = defineMessages({
   en: {
     errors: {
@@ -137,7 +141,7 @@ function isValidErrorCode(code: string): code is ErrorCode {
 
 // Usage with type safety
 function showError(errorCode: string) {
-  const { t, m } = useI18n(messages);
+  const { t, m } = getI18n(messages, "en");
 
   if (isValidErrorCode(errorCode)) {
     return t(m.errors[errorCode]); // TypeScript knows this is safe
@@ -151,8 +155,11 @@ function showError(errorCode: string) {
 
 Create type-safe generic components:
 
-```typescript
-import { defineMessages, Messages } from "i18n-at";
+```tsx
+"use client";
+
+import { defineMessages, type Messages } from "i18n-at";
+import { useI18n } from "i18n-at/client";
 
 // Generic component that accepts any message structure
 function TranslatedText<T extends Messages>({
@@ -170,7 +177,7 @@ function TranslatedText<T extends Messages>({
 
 // Usage
 const { messages } = defineMessages({
-  en: { hello: "Hello, {$name}!" },
+  en: { hello: "Hello, {name}!" },
 });
 
 <TranslatedText
@@ -184,12 +191,14 @@ const { messages } = defineMessages({
 
 i18n-at automatically infers types from your message definitions:
 
-```typescript
+```ts
+import { defineMessages, getI18n } from "i18n-at";
+
 const { messages } = defineMessages({
   en: {
     simple: "Simple message",
-    withParam: "Hello, {$name}!",
-    multipleParams: "{$count} items in {$category}",
+    withParam: "Hello, {name}!",
+    multipleParams: "{count} items in {category}",
   },
 });
 
@@ -198,7 +207,7 @@ const { messages } = defineMessages({
 // - m.withParam: requires { name: string | number }
 // - m.multipleParams: requires { count: string | number, category: string | number }
 
-const { t, m } = useI18n(messages);
+const { t, m } = getI18n(messages, "en");
 
 // TypeScript enforces correct usage based on inference
 t(m.simple); // ✅ No parameters needed
@@ -226,20 +235,15 @@ type LocalizedMessage<T> = T extends { $params: infer P }
 
 ### Utility Types
 
-Create utility types for common patterns:
+Use the translator’s own parameter inference to derive the argument type for a key.
 
-```typescript
-// Extract all message keys
-type MessageKeys<T> = T extends Record<string, any>
-  ? {
-      [K in keyof T]: T[K] extends string ? K : MessageKeys<T[K]>;
-    }[keyof T]
-  : never;
+```ts
+import { getI18n } from "i18n-at";
 
-// Get parameter types for a specific message
-type MessageParams<T> = T extends `${string}{$${infer Param}}${infer Rest}`
-  ? { [K in Param]: string | number } & MessageParams<Rest>
-  : {};
+const { t } = getI18n({ en: { greeting: "Hello, {name}!" } }, "en");
+type GreetingParams = Parameters<typeof t<"greeting">>[1];
+const params: GreetingParams = { name: "Ada" };
+t("greeting", params); // "Hello, Ada!"
 ```
 
 ## Advanced Type Patterns
@@ -311,8 +315,8 @@ Type guard for checking valid locales:
 function isValidLocale<T extends Messages>(
   locale: string,
   messages: T
-): locale is keyof T {
-  return locale in messages;
+): locale is keyof T & string {
+  return Object.hasOwn(messages, locale);
 }
 
 // Usage
@@ -322,17 +326,9 @@ if (isValidLocale(locale, messages)) {
 }
 ```
 
-### hasParameters
+### Detecting parameters {#hasparameters}
 
-Type guard for checking if a message has parameters:
-
-```typescript
-function hasParameters<T extends string>(
-  message: T
-): message is T & { __params: ExtractParams<T> } {
-  return message.includes("{$");
-}
-```
+To check required arguments at compile time, see [Utility Types](#utility-types). At runtime, the selected format determines what a placeholder means. For example, `{name}` is a variable in `"legacy"` and literal text in MF2.
 
 ## Configuration Type Utilities
 
@@ -374,7 +370,7 @@ function validateLocale<T extends Messages>(
   locale: string,
   messages: T
 ): LocaleConstraint<T> | undefined {
-  return locale in messages ? (locale as LocaleConstraint<T>) : undefined;
+  return Object.hasOwn(messages, locale) ? (locale as LocaleConstraint<T>) : undefined;
 }
 ```
 
